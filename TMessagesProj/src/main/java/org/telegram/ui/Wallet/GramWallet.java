@@ -1665,6 +1665,13 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
         log("send to " + address + ", amount " + amount + ", when ready...");
         whenReady(() -> {
             final Runnable runnable = () -> {
+                if (user != null && collectible == null && raw == null && amount > 0
+                        && user.id != UserConfig.getInstance(currentAccount).getClientUserId()) {
+                    // Mechagram: GRAM to an account moves on the server's internal ledger,
+                    // with no secret phrase, wallet engine or TON fee.
+                    sendLedgerTransfer(user, address, amount, comment, whenSent, whenQueued);
+                    return;
+                }
                 log("send " + address + ": ready, get secret phrase");
                 getSecretPhrase((phrase, error) -> {
                     if (error != null) {
@@ -1821,6 +1828,84 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
             } else {
                 runnable.run();
             }
+        });
+    }
+
+    /**
+     * Sends GRAM to another Mechagram account through wallet.sendTransfer with the
+     * internal-ledger envelope {"version":2,"amount_nanoton":N,"comment":"..."}.
+     * The server authorizes it by the session; random_id makes a retry a no-op.
+     */
+    private void sendLedgerTransfer(TLRPC.User user, String address, long amount, String comment,
+                                    Utilities.Callback<String> whenSent, Utilities.Callback<TL_wallet.walletTransaction> whenQueued) {
+        final byte[] body;
+        try {
+            final org.json.JSONObject json = new org.json.JSONObject();
+            json.put("version", 2);
+            json.put("amount_nanoton", amount);
+            if (!TextUtils.isEmpty(comment)) json.put("comment", comment.trim());
+            body = json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            err("ledger transfer: envelope", e);
+            if (whenSent != null) whenSent.run("NULL_ERROR");
+            return;
+        }
+        final TransactionsList transactions = getTransactions();
+        final TL_wallet.walletTransaction transaction = new TL_wallet.walletTransaction();
+        transaction.incoming = false;
+        transaction.pending = true;
+        transaction.comment = comment;
+        transaction.comment_encrypted = false;
+        transaction.comment_encrypted_preparing = false;
+        transaction.date = getConnectionsManager().getCurrentTime();
+        transaction.amount = amount;
+        transaction.peer = createRecipientPeer(user, address, null);
+        long randomId = 0;
+        while (randomId == 0) randomId = Utilities.random.nextLong();
+        final long random_id = randomId;
+        transaction.random_id = random_id;
+        final Runnable fail = () -> {
+            if (!transaction.pending && !transaction.failed && !TextUtils.isEmpty(transaction.id)) return;
+            transaction.pending = false;
+            transaction.failed = true;
+            final Utilities.Callback<Boolean> whenCompleted = completionCallbacks.remove(transaction);
+            if (whenCompleted != null) whenCompleted.run(false);
+            transactions.updatedTransactions();
+            transactions.notifyUpdate();
+            transactions.invalidate();
+            onWalletPageUpdate();
+        };
+        pendingTransactions.add(0, transaction);
+        transactions.updatedTransactions();
+        transactions.notifyUpdate();
+        onWalletPageUpdate();
+        final SendMessagesHelper sendMessages = SendMessagesHelper.getInstance(currentAccount);
+        final MessageObject localMessage = sendMessages.createSendingGramTransfer(user, address, amount, transaction.comment, false, false, random_id);
+        transaction.localMessageId = localMessage == null ? 0 : localMessage.getId();
+        if (whenQueued != null) whenQueued.run(transaction);
+        if (whenSent != null) whenSent.run(null);
+
+        final TL_wallet.sendTransfer req = new TL_wallet.sendTransfer();
+        req.data_normal = body;
+        req.data_gasless = null;
+        req.random_id = random_id;
+        req.user_id = MessagesController.getInstance(currentAccount).getInputUser(user);
+        log("ledger transfer: sending " + amount);
+        getConnectionsManager().sendRequestTyped(req, AndroidUtilities::runOnUIThread, (updates, error) -> {
+            final TL_update.TL_updateSentWalletTransaction sentTransfer = getSentTransaction(updates);
+            final boolean success = error == null && sentTransfer != null && isValidMessageHash(sentTransfer.msg_hash);
+            sendMessages.completeSendingGramTransfer(localMessage, updates, success);
+            if (updates != null) processTransferUpdates(updates);
+            if (!success) {
+                fail.run();
+                final String text = error != null && error.text != null ? error.text : "NULL_ERROR";
+                err("ledger transfer: " + text);
+                BulletinFactory.showError(text);
+                return;
+            }
+            log("ledger transfer: done, msg_hash=" + sentTransfer.msg_hash);
+            applySentTransaction(transaction, sentTransfer);
+            invalidateState();
         });
     }
 
