@@ -1361,6 +1361,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             iconBackground.setColor(iconColorTop, iconColorBottom);
             iconView.setImageResource(icon);
+            if (Build.VERSION.SDK_INT >= 23) {
+                iconLayout.setForeground(hasBackground && Theme.isMechagramWinterIconsEnabled() ? new SnowCap() : null);
+            }
             titleView.setText(title);
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);
             subtitleView.setText(subtitle);
@@ -1379,6 +1382,58 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 60 : 50), MeasureSpec.EXACTLY)
             );
+        }
+
+        /** A snow cap along the top of a settings icon (Chat Settings > Winter icons). */
+        public static class SnowCap extends Drawable {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Path cap = new android.graphics.Path();
+            private final android.graphics.Path clip = new android.graphics.Path();
+
+            public SnowCap() {
+                paint.setColor(0xF7FFFFFF);
+                shadow.setColor(0x24000000);
+            }
+
+            private void buildCap(float l, float t, float w, float dy) {
+                cap.reset();
+                cap.moveTo(l, t - 1);
+                cap.lineTo(l, t + w * 0.20f + dy);
+                cap.cubicTo(l + w * 0.08f, t + w * 0.30f + dy, l + w * 0.22f, t + w * 0.28f + dy, l + w * 0.30f, t + w * 0.21f + dy);
+                cap.cubicTo(l + w * 0.40f, t + w * 0.12f + dy, l + w * 0.52f, t + w * 0.32f + dy, l + w * 0.62f, t + w * 0.23f + dy);
+                cap.cubicTo(l + w * 0.74f, t + w * 0.14f + dy, l + w * 0.90f, t + w * 0.28f + dy, l + w, t + w * 0.18f + dy);
+                cap.lineTo(l + w, t - 1);
+                cap.close();
+            }
+
+            @Override
+            public void draw(@NonNull Canvas canvas) {
+                final android.graphics.Rect b = getBounds();
+                final float w = b.width();
+                final float r = dp(10);
+                clip.reset();
+                AndroidUtilities.rectTmp.set(b);
+                clip.addRoundRect(AndroidUtilities.rectTmp, r, r, android.graphics.Path.Direction.CW);
+                canvas.save();
+                canvas.clipPath(clip);
+                buildCap(b.left, b.top, w, dp(1));
+                canvas.drawPath(cap, shadow);
+                buildCap(b.left, b.top, w, 0);
+                canvas.drawPath(cap, paint);
+                canvas.drawCircle(b.left + w * 0.27f, b.top + w * 0.31f, w * 0.045f, paint);
+                canvas.drawCircle(b.left + w * 0.66f, b.top + w * 0.33f, w * 0.038f, paint);
+                canvas.restore();
+            }
+
+            @Override
+            public void setAlpha(int alpha) {}
+            @Override
+            public void setColorFilter(@Nullable ColorFilter colorFilter) {}
+            @Override
+            public int getOpacity() {
+                return PixelFormat.TRANSPARENT;
+            }
         }
 
         public static class Background extends Drawable {

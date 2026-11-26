@@ -4536,7 +4536,31 @@ public class Theme {
     }
 
     public static boolean canStartHolidayAnimation() {
-        return canStartHolidayAnimation;
+        return canStartHolidayAnimation || isMechagramSnowEnabled();
+    }
+
+    // Mechagram: Chat Settings > Snow. Cached because it is read on every frame.
+    private static Boolean mechagramSnowEnabled;
+
+    public static boolean isMechagramSnowEnabled() {
+        if (mechagramSnowEnabled == null) {
+            mechagramSnowEnabled = org.telegram.messenger.MessagesController.getGlobalMainSettings().getBoolean("mechagram_snow", false);
+        }
+        return mechagramSnowEnabled;
+    }
+
+    public static void setMechagramSnowEnabled(boolean enabled) {
+        mechagramSnowEnabled = enabled;
+        org.telegram.messenger.MessagesController.getGlobalMainSettings().edit().putBoolean("mechagram_snow", enabled).apply();
+    }
+
+    // Mechagram: Chat Settings > Winter icons (snow caps on the settings icons), on by default.
+    public static boolean isMechagramWinterIconsEnabled() {
+        return org.telegram.messenger.MessagesController.getGlobalMainSettings().getBoolean("mechagram_winter_icons", true);
+    }
+
+    public static void setMechagramWinterIconsEnabled(boolean enabled) {
+        org.telegram.messenger.MessagesController.getGlobalMainSettings().edit().putBoolean("mechagram_winter_icons", enabled).apply();
     }
 
     public static int getEventType() {
