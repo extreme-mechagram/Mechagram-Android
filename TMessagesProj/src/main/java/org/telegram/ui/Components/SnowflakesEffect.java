@@ -82,9 +82,25 @@ public class SnowflakesEffect {
 
     private int color;
 
+    // Mechagram: the whole-app snow overlay draws fewer flakes at a capped frame
+    // rate, so it does not redraw the window 60-120 times a second.
+    private boolean autoInvalidate = true;
+    private long maxFrameDt = 17;
+    private int spawnPerFrame;
+
+    public void setFrameRateLimited(long maxFrameDtMs, int spawnPerFrame) {
+        this.autoInvalidate = false;
+        this.maxFrameDt = maxFrameDtMs;
+        this.spawnPerFrame = spawnPerFrame;
+    }
+
     public SnowflakesEffect(int viewType) {
+        this(viewType, viewType == 0 ? 100 : 300);
+    }
+
+    public SnowflakesEffect(int viewType, int maxCount) {
         this.viewType = viewType;
-        this.maxCount = viewType == 0 ? 100 : 300;
+        this.maxCount = maxCount;
         particlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         particlePaint.setStrokeWidth(dp(1.5f));
         particlePaint.setStrokeCap(Paint.Cap.ROUND);
@@ -198,7 +214,7 @@ public class SnowflakesEffect {
             }
         }
 
-        int createPerFrame = viewType == 0 ? 1 : 10;
+        int createPerFrame = spawnPerFrame > 0 ? spawnPerFrame : (viewType == 0 ? 1 : 10);
         if (particles.size() < maxCount) {
             for (int i = 0; i < createPerFrame; i++) {
                 if (particles.size() < maxCount && Utilities.random.nextFloat() > 0.7f) {
@@ -246,10 +262,12 @@ public class SnowflakesEffect {
         }
 
         long newTime = System.currentTimeMillis();
-        long dt = Math.min(17, newTime - lastAnimationTime);
+        long dt = Math.min(maxFrameDt, newTime - lastAnimationTime);
         updateParticles(dt);
         lastAnimationTime = newTime;
-        parent.invalidate();
+        if (autoInvalidate) {
+            parent.invalidate();
+        }
     }
 
 

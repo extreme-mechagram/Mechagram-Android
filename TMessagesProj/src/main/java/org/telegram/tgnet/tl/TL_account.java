@@ -1052,7 +1052,9 @@ public class TL_account {
     }
 
     public static class deleteAccount extends TLObject {
-        public static final int constructor = 0x418d4e0b;
+        // Mechagram: account.deleteAccount#a2c0cf74 flags:# reason:string = Bool.
+        // The retired #418d4e0b form is not part of the server's layer profiles.
+        public static final int constructor = 0xa2c0cf74;
 
         public String reason;
 
@@ -1062,6 +1064,7 @@ public class TL_account {
 
         public void serializeToStream(OutputSerializedData stream) {
             stream.writeInt32(constructor);
+            stream.writeInt32(0);
             stream.writeString(reason);
         }
     }

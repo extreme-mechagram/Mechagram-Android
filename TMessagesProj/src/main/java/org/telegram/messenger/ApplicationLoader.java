@@ -301,6 +301,9 @@ public class ApplicationLoader extends Application {
             return;
         }
 
+        // Mechagram: save Java crashes and send them to the server on the next launch.
+        MechagramCrashReporter.install(this);
+
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
 
