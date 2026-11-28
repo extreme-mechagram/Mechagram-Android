@@ -64,6 +64,7 @@ public class SnowOverlayView extends View {
         boolean isDark = Theme.isCurrentThemeDark();
         if (effect == null || isDark != dark) {
             effect = new SnowflakesEffect(1);
+            effect.setIgnoreLiteMode(true);
             dark = isDark;
             // White flakes are invisible on light themes; use a soft blue-grey there.
             effect.setForcedColor(isDark ? 0xFFFFFFFF : 0xFF9FB4CA);

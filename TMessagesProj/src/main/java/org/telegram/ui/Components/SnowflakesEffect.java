@@ -161,8 +161,16 @@ public class SnowflakesEffect {
         }
     }
 
+    // Mechagram: the Snow switch is an explicit choice, so the overlay snow does not
+    // wait for animated chat backgrounds, which low and medium presets turn off.
+    private boolean ignoreLiteMode;
+
+    public void setIgnoreLiteMode(boolean ignore) {
+        ignoreLiteMode = ignore;
+    }
+
     public void onDraw(View parent, Canvas canvas) {
-        if (parent == null || canvas == null || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
+        if (parent == null || canvas == null || !ignoreLiteMode && !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
             return;
         }
         updateColors(); // cheap (cached), follows theme switches: owners never call it
