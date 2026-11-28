@@ -551,7 +551,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         invalidate();
                     }
                 }
-
+            }
+            // Mechagram: snowfall no longer depends on the New Year title picture,
+            // which only exists on Dec 31 - Jan 1; the Snow switch drives it all winter.
+            if (child == titleTextView[0] || child == titlesContainer && useContainerForTitles) {
                 if (Theme.canStartHolidayAnimation()) {
                     if (snowflakesEffect == null) {
                         snowflakesEffect = new SnowflakesEffect(0);

@@ -4540,11 +4540,14 @@ public class Theme {
     }
 
     // Mechagram: Chat Settings > Snow. Cached because it is read on every frame.
+    // On by default from November to February; the user's own choice always wins.
     private static Boolean mechagramSnowEnabled;
 
     public static boolean isMechagramSnowEnabled() {
         if (mechagramSnowEnabled == null) {
-            mechagramSnowEnabled = org.telegram.messenger.MessagesController.getGlobalMainSettings().getBoolean("mechagram_snow", false);
+            int month = Calendar.getInstance().get(Calendar.MONTH);
+            boolean winter = month == Calendar.NOVEMBER || month == Calendar.DECEMBER || month == Calendar.JANUARY || month == Calendar.FEBRUARY;
+            mechagramSnowEnabled = org.telegram.messenger.MessagesController.getGlobalMainSettings().getBoolean("mechagram_snow", winter);
         }
         return mechagramSnowEnabled;
     }
