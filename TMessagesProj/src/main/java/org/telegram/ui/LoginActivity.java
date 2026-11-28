@@ -8555,6 +8555,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     showDoneButton(false, true);
                     postDelayed(() -> {
                         needHideProgress(false, false);
+                        if (fragmentView == null || getParentActivity() == null) {
+                            return;
+                        }
                         AndroidUtilities.hideKeyboard(fragmentView.findFocus());
                         onAuthSuccess((TLRPC.TL_auth_authorization) response, true);
                         if (avatarBig != null) {
@@ -8564,6 +8567,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     }, 150);
                 } else {
                     needHideProgress(false);
+                    if (error == null || TextUtils.isEmpty(error.text)) {
+                        needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.ErrorOccurred));
+                        return;
+                    }
                     if (error.text.contains("PHONE_NUMBER_INVALID")) {
                         needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
                     } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
