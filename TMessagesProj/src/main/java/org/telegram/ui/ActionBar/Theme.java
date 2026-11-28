@@ -4536,7 +4536,9 @@ public class Theme {
     }
 
     public static boolean canStartHolidayAnimation() {
-        return canStartHolidayAnimation || isMechagramSnowEnabled();
+        // Mechagram snow is drawn by SnowOverlayView over the whole app, so the
+        // built-in header and chat background snow stay holiday-only (no double snow).
+        return canStartHolidayAnimation;
     }
 
     // Mechagram: Chat Settings > Snow. Cached because it is read on every frame.
@@ -4555,6 +4557,7 @@ public class Theme {
     public static void setMechagramSnowEnabled(boolean enabled) {
         mechagramSnowEnabled = enabled;
         org.telegram.messenger.MessagesController.getGlobalMainSettings().edit().putBoolean("mechagram_snow", enabled).apply();
+        org.telegram.ui.Components.SnowOverlayView.refreshAll();
     }
 
     // Mechagram: Chat Settings > Winter icons (snow caps on the settings icons), on by default.

@@ -2735,7 +2735,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     } else if (position == winterIconsRow) {
                         textCheckCell.setTextAndValueAndCheck("Зимние иконки", "Снежные шапки на иконках настроек", Theme.isMechagramWinterIconsEnabled(), true, true);
                     } else if (position == snowRow) {
-                        textCheckCell.setTextAndValueAndCheck("Снег", "Снег в списке чатов и на фоне чатов", Theme.isMechagramSnowEnabled(), true, true);
+                        textCheckCell.setTextAndValueAndCheck("Снег", "Идёт поверх всего приложения и не мешает нажатиям", Theme.isMechagramSnowEnabled(), true, true);
                     } else if (position == raiseToSpeakRow) {
                         textCheckCell.setTextAndValueAndCheck(getString("RaiseToSpeak", R.string.RaiseToSpeak), getString("RaiseToSpeakInfo", R.string.RaiseToSpeakInfo), SharedConfig.raiseToSpeak, true, true);
                     } else if (position == raiseToListenRow) {
