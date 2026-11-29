@@ -90,6 +90,7 @@ public class ProfileWalletCardDialog extends Dialog {
     private float gyroscope;
     private boolean dismissing, closed, opening;
     private Runnable afterDismiss;
+    private TextView changeLook;
     private final int[] rootLocation = new int[2];
 
     public ProfileWalletCardDialog(BaseFragment fragment, ProfileBalanceView anchor,
@@ -130,6 +131,10 @@ public class ProfileWalletCardDialog extends Dialog {
                 }
                 stickers.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+                if (changeLook != null) {
+                    changeLook.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                            MeasureSpec.makeMeasureSpec(dp(32), MeasureSpec.EXACTLY));
+                }
                 blurView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
             }
@@ -151,6 +156,11 @@ public class ProfileWalletCardDialog extends Dialog {
                         (getHeight() - card.getMeasuredHeight()) / 2));
                 final int cardLeft = centerX - card.getMeasuredWidth() / 2;
                 card.layout(cardLeft, cardTop, cardLeft + card.getMeasuredWidth(), cardTop + card.getMeasuredHeight());
+                if (changeLook != null) {
+                    final int lookTop = Math.min(cardTop + card.getMeasuredHeight(), buttonTop - dp(8) - changeLook.getMeasuredHeight());
+                    changeLook.layout(centerX - changeLook.getMeasuredWidth() / 2, lookTop,
+                            centerX + (changeLook.getMeasuredWidth() + 1) / 2, lookTop + changeLook.getMeasuredHeight());
+                }
                 stickers.layout(0, 0, getWidth(), getHeight());
                 blurView.layout(0, 0, getWidth(), getHeight());
                 Blur3Utils.checkBitmapSourceMatrixScale(buttonBlur, this);
@@ -272,6 +282,26 @@ public class ProfileWalletCardDialog extends Dialog {
         sendPill.setVisibility(showButton() ? View.VISIBLE : View.GONE);
         root.addView(sendPill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 60, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
 
+        // Mechagram: own card only — pick a photo or GIF as the card background.
+        if (isSelf) {
+            changeLook = new TextView(getContext());
+            changeLook.setText(getString(R.string.MechagramCardChangeView));
+            changeLook.setTextColor(Color.WHITE);
+            changeLook.setTextSize(13);
+            changeLook.setTypeface(AndroidUtilities.bold());
+            changeLook.setGravity(Gravity.CENTER);
+            changeLook.setPadding(dp(14), 0, dp(14), 0);
+            changeLook.setBackground(Theme.createRoundRectDrawable(dp(16), 0xCC1C1C1E));
+            ScaleStateListAnimator.apply(changeLook, .04f, 1.2f);
+            changeLook.setOnClickListener(v -> {
+                if (dismissing) return;
+                afterDismiss = () -> WalletCardBackground.pick(fragment);
+                dismiss();
+            });
+            changeLook.setAlpha(0);
+            root.addView(changeLook, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 32, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        }
+
         publicNote = new TextView(getContext());
         publicNote.setTextSize(14);
         publicNote.setTypeface(AndroidUtilities.bold());
@@ -362,6 +392,7 @@ public class ProfileWalletCardDialog extends Dialog {
         blurView.setAlpha(progress);
         stickers.setAlpha(settle);
         sendPill.setAlpha(settle);
+        if (changeLook != null) changeLook.setAlpha(settle);
         publicNote.setAlpha(settle);
         publicNote.setTranslationY(-dp(8) * (1 - settle));
         sendPill.setTranslationY(dp(16) * (1 - settle));

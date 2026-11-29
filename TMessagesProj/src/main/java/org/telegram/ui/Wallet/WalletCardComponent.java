@@ -75,6 +75,9 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
     private final Matrix targetTransformMatrix = new Matrix();
     private final Matrix inverseTargetTransformMatrix = new Matrix();
     private View cardView;
+    private View customBackgroundView;
+    private org.telegram.messenger.ImageReceiver customBackground;
+    private long customBackgroundId;
     private FrameLayout frontFace;
     private OnClickListener cardClickListener;
     private final TextView cardHolderView;
@@ -122,6 +125,53 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         setClipToPadding(false);
         setPadding(dp(12), dp(12), dp(12), dp(12));
         createCardImplementation();
+
+        // Mechagram: the owner's photo/GIF card background, under every text of the face.
+        customBackgroundView = new View(context) {
+            private final android.graphics.Path facePath = new android.graphics.Path();
+            private final android.graphics.Path qrPath = new android.graphics.Path();
+            private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private int shadeHeight;
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                if (customBackground == null || getWidth() <= 0) return;
+                final int w = getWidth(), h = getHeight();
+                WalletCardGeometry.setFacePath(facePath, w, h);
+                canvas.save();
+                canvas.clipPath(facePath);
+                getQrButtonPath(qrPath, w, h);
+                if (Build.VERSION.SDK_INT >= 26) {
+                    canvas.clipOutPath(qrPath);
+                } else {
+                    canvas.clipPath(qrPath, android.graphics.Region.Op.DIFFERENCE);
+                }
+                customBackground.setImageCoords(0, 0, w, h);
+                customBackground.draw(canvas);
+                // A soft shade keeps the balance and the owner name readable on any picture.
+                if (shadeHeight != h) {
+                    shadeHeight = h;
+                    shade.setShader(new android.graphics.LinearGradient(0, 0, 0, h,
+                            new int[]{0x33000000, 0x10000000, 0x59000000}, new float[]{0f, .45f, 1f},
+                            android.graphics.Shader.TileMode.CLAMP));
+                }
+                canvas.drawRect(0, 0, w, h, shade);
+                canvas.restore();
+            }
+
+            @Override
+            protected void onAttachedToWindow() {
+                super.onAttachedToWindow();
+                if (customBackground != null) customBackground.onAttachedToWindow();
+            }
+
+            @Override
+            protected void onDetachedFromWindow() {
+                super.onDetachedFromWindow();
+                if (customBackground != null) customBackground.onDetachedFromWindow();
+            }
+        };
+        frontFace.addView(customBackgroundView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         cardHolderView = new TextView(context) {
             @Override
@@ -720,6 +770,34 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         if (!TextUtils.isEmpty(currency)) {
             usdBalanceView.setText(currency, false);
         }
+        setCustomBackground(account, WalletCardBackground.documentOf(profileCard));
+    }
+
+    /** Draws the owner's photo or GIF over the card face (null removes it). */
+    public void setCustomBackground(int account, TLRPC.Document document) {
+        if (document == null) {
+            if (customBackground != null) {
+                customBackground.clearImage();
+                customBackground = null;
+                customBackgroundId = 0;
+                customBackgroundView.invalidate();
+            }
+            return;
+        }
+        if (customBackground != null && customBackgroundId == document.id) return;
+        if (customBackground == null) {
+            customBackground = new org.telegram.messenger.ImageReceiver(customBackgroundView);
+            customBackground.setCurrentAccount(account);
+            customBackground.setAllowStartAnimation(true);
+            customBackground.setAutoRepeat(1);
+            if (customBackgroundView.isAttachedToWindow()) customBackground.onAttachedToWindow();
+        }
+        customBackgroundId = document.id;
+        final boolean animated = "image/gif".equals(document.mime_type) || "video/mp4".equals(document.mime_type);
+        customBackground.setImage(org.telegram.messenger.ImageLocation.getForDocument(document),
+                animated ? org.telegram.messenger.ImageLoader.AUTOPLAY_FILTER : "672_410",
+                null, null, document.size, null, null, 0);
+        customBackgroundView.invalidate();
     }
 
     private void setWalletBalance(GramWallet wallet, long nanotons) {

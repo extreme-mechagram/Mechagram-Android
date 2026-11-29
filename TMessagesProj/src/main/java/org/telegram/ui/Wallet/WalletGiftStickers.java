@@ -1328,6 +1328,10 @@ final class WalletGiftStickers extends View {
             req.stickers.add(input);
             if (s.key.equals(styleKey) && colorAllowed(s)) req.bg_nft_address = s.key;
         }
+        // Keep the owner's photo/GIF background; it is not a sticker on the card.
+        if (req.bg_nft_address == null && styleKey != null && styleKey.startsWith(WalletCardBackground.PREFIX)) {
+            req.bg_nft_address = styleKey;
+        }
         dirty = false;
         final int account = fragment.getCurrentAccount();
         final TL_wallet.card previous = serverCard;
@@ -1366,6 +1370,10 @@ final class WalletGiftStickers extends View {
             cs.coordinates = input.coordinates;
             card.stickers.add(cs);
             if (input.nft_address.equals(req.bg_nft_address)) card.bg_nft_item = s.nft;
+        }
+        if (card.bg_nft_item == null && req.bg_nft_address != null && serverCard != null && serverCard.bg_nft_item != null
+                && req.bg_nft_address.equals(serverCard.bg_nft_item.address)) {
+            card.bg_nft_item = serverCard.bg_nft_item;
         }
         return card;
     }
