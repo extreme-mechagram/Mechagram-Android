@@ -145,6 +145,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         super.onDetachedFromWindow();
 
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
+        if (dragGift != null) {
+            endDrag();
+        }
 
         for (Gift gift : gifts) {
             gift.emojiDrawable.removeView(this);
@@ -208,6 +211,10 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
         public final RectF bounds = new RectF();
         public final ButtonBounce bounce = new ButtonBounce(ProfileGiftsView.this);
+        // Where the bubble rests in the header (view coordinates, last frame),
+        // and its scale there; a dragged bubble springs back to it.
+        float homeX, homeY, homeScale = 1f, homeAlpha = 1f;
+        final float bobPhase = (float) (Math.random() * Math.PI * 2);
 
         public void copy(Gift b) {
             gradient = b.gradient;
@@ -538,11 +545,22 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 gy = AndroidUtilities.lerp(realCY, gy, giftCollapseYInterpolator.getInterpolation(collapse));
                 scale = AndroidUtilities.lerp(scale / 2f, scale, collapse);
             }
+            // Bubbles float gently up and down.
+            gy += (float) Math.sin(bobTime / 1000.0 * 1.6 + gift.bobPhase) * dp(2.5f) * collapse;
 
+            gift.homeX = gx;
+            gift.homeY = gy;
+            gift.homeScale = scale;
+            gift.homeAlpha = alpha;
+            if (gift == dragGift) {
+                continue; // drawn above everything by the drag overlay
+            }
             gift.draw(canvas, gx, gy, scale, 0, alpha, 1f);
         }
 
         canvas.restore();
+        bobTime = android.os.SystemClock.uptimeMillis();
+        invalidate();
     }
 
     public Gift getGiftUnder(float x, float y) {
@@ -554,34 +572,169 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     }
 
     private Gift pressedGift;
+    private long bobTime = android.os.SystemClock.uptimeMillis();
+
+    // ---- Mechagram: drag a gift bubble anywhere on the screen ----
+    // A pressed bubble can be pulled out of the header: it grows, stretches
+    // along the movement like jelly and follows the finger over the whole
+    // window (drawn in the root view's overlay); released, it springs home.
+    private Gift dragGift;
+    private boolean dragging, returning;
+    private float downX, downY;
+    private float dragX, dragY;          // bubble centre, root-view coordinates
+    private float velX, velY;            // px per second
+    private float dragGrow;              // 0 at rest .. 1 fully grown
+    private long lastMoveTime, lastFrameTime;
+    private View overlayHost;
+    private final int[] tmpLoc = new int[2];
+    private final int[] tmpLoc2 = new int[2];
+    private static final float DRAG_GROW_SCALE = 2.3f;
+
+    private final android.graphics.drawable.Drawable dragDrawable = new android.graphics.drawable.Drawable() {
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            drawDraggedGift(canvas);
+        }
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) {}
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    };
+
+    private void viewOffsetInHost(float[] out) {
+        getLocationInWindow(tmpLoc);
+        overlayHost.getLocationInWindow(tmpLoc2);
+        out[0] = tmpLoc[0] - tmpLoc2[0];
+        out[1] = tmpLoc[1] - tmpLoc2[1];
+    }
+
+    private final float[] offset = new float[2];
+
+    private void startDrag(Gift gift) {
+        overlayHost = getRootView();
+        if (overlayHost == null) return;
+        dragGift = gift;
+        dragging = true;
+        returning = false;
+        viewOffsetInHost(offset);
+        dragX = gift.homeX + offset[0];
+        dragY = gift.homeY + offset[1];
+        velX = velY = 0;
+        lastFrameTime = android.os.SystemClock.uptimeMillis();
+        dragDrawable.setBounds(0, 0, overlayHost.getWidth(), overlayHost.getHeight());
+        overlayHost.getOverlay().add(dragDrawable);
+        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+        try {
+            performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        } catch (Exception ignore) {}
+        overlayHost.invalidate();
+    }
+
+    private void endDrag() {
+        if (overlayHost != null) {
+            overlayHost.getOverlay().remove(dragDrawable);
+            overlayHost.invalidate();
+        }
+        dragGift = null;
+        dragging = false;
+        returning = false;
+        dragGrow = 0;
+        invalidate();
+    }
+
+    private void drawDraggedGift(Canvas canvas) {
+        final Gift gift = dragGift;
+        if (gift == null || overlayHost == null) return;
+        final long now = android.os.SystemClock.uptimeMillis();
+        final float dt = Math.min(0.032f, Math.max(0.001f, (now - lastFrameTime) / 1000f));
+        lastFrameTime = now;
+
+        // Grow while held, shrink back while returning.
+        dragGrow += ((returning ? 0f : 1f) - dragGrow) * Math.min(1f, dt * 12f);
+
+        if (returning) {
+            viewOffsetInHost(offset);
+            final float tx = gift.homeX + offset[0], ty = gift.homeY + offset[1];
+            // Damped spring towards home.
+            final float k = 180f, c = 18f;
+            velX += (-(dragX - tx) * k - velX * c) * dt;
+            velY += (-(dragY - ty) * k - velY * c) * dt;
+            dragX += velX * dt;
+            dragY += velY * dt;
+            if (Math.abs(dragX - tx) < 0.5f && Math.abs(dragY - ty) < 0.5f
+                    && Math.abs(velX) < 20 && Math.abs(velY) < 20 && dragGrow < 0.02f) {
+                endDrag();
+                return;
+            }
+        } else {
+            // Velocity fades when the finger rests, so the jelly settles.
+            final float fade = (float) Math.exp(-dt * 8f);
+            velX *= fade;
+            velY *= fade;
+        }
+
+        final float speed = (float) Math.hypot(velX, velY);
+        final float stretch = Math.min(0.38f, speed / 4500f);
+        final float angle = (float) Math.toDegrees(Math.atan2(velY, velX));
+        final float scale = gift.homeScale * (1f + (DRAG_GROW_SCALE - 1f) * dragGrow);
+
+        canvas.save();
+        canvas.translate(dragX, dragY);
+        canvas.rotate(angle);
+        canvas.scale(1f + stretch, 1f - stretch * 0.55f);
+        canvas.rotate(-angle);
+        gift.draw(canvas, 0, 0, scale, 0, Math.max(gift.homeAlpha, 0.95f), 1f);
+        canvas.restore();
+        overlayHost.invalidate();
+    }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (!active) return false;
-        final Gift hit = getGiftUnder(event.getX(), event.getY());
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            pressedGift = hit;
+        final int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            if (dragGift != null) return false; // previous bubble still returning
+            pressedGift = getGiftUnder(event.getX(), event.getY());
             if (pressedGift != null) {
                 pressedGift.bounce.setPressed(true);
+                downX = event.getX();
+                downY = event.getY();
+                lastMoveTime = event.getEventTime();
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             }
-        } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-            if (pressedGift != hit && pressedGift != null) {
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            if (pressedGift != null && !dragging) {
+                final float slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                if (Math.hypot(event.getX() - downX, event.getY() - downY) > slop) {
+                    pressedGift.bounce.setPressed(false);
+                    startDrag(pressedGift);
+                }
+            }
+            if (dragging && overlayHost != null) {
+                viewOffsetInHost(offset);
+                final float nx = event.getX() + offset[0], ny = event.getY() + offset[1];
+                final float dt = Math.max(0.008f, (event.getEventTime() - lastMoveTime) / 1000f);
+                lastMoveTime = event.getEventTime();
+                // Smoothed velocity drives the stretch.
+                velX = velX * 0.6f + (nx - dragX) / dt * 0.4f;
+                velY = velY * 0.6f + (ny - dragY) / dt * 0.4f;
+                dragX = nx;
+                dragY = ny;
+                overlayHost.invalidate();
+            }
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            if (dragging) {
+                returning = true;
+                if (overlayHost != null) overlayHost.invalidate();
+            } else if (pressedGift != null) {
+                if (action == MotionEvent.ACTION_UP) {
+                    onGiftClick(pressedGift);
+                }
                 pressedGift.bounce.setPressed(false);
-                pressedGift = null;
             }
-        } else if (event.getAction() == MotionEvent.ACTION_UP) {
-            if (pressedGift != null) {
-                onGiftClick(pressedGift);
-                pressedGift.bounce.setPressed(false);
-                pressedGift = null;
-            }
-        } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
-            if (pressedGift != null) {
-                pressedGift.bounce.setPressed(false);
-                pressedGift = null;
-            }
+            pressedGift = null;
+            return true;
         }
-        return pressedGift != null;
+        return pressedGift != null || dragging;
     }
 
     public void onGiftClick(Gift gift) {
