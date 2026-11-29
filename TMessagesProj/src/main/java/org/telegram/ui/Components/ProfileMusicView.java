@@ -73,6 +73,7 @@ public class ProfileMusicView extends View {
     }
 
     private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pillStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clipPath = new Path();
 
     private final ButtonBounce bounce = new ButtonBounce(this);
@@ -376,6 +377,14 @@ public class ProfileMusicView extends View {
                 canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, shaderPaint);
             }
         }
+
+        // Mechagram: a thin light rim, as the iOS app draws its music and balance pills.
+        pillStrokePaint.setStyle(Paint.Style.STROKE);
+        pillStrokePaint.setStrokeWidth(AndroidUtilities.dpf2(1f));
+        pillStrokePaint.setColor(Theme.multAlpha(Color.WHITE, 0.18f * alpha));
+        AndroidUtilities.rectTmp.set(rect);
+        AndroidUtilities.rectTmp.inset(AndroidUtilities.dpf2(0.5f), AndroidUtilities.dpf2(0.5f));
+        canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.rectTmp.height() / 2f, AndroidUtilities.rectTmp.height() / 2f, pillStrokePaint);
 
         clipPath.rewind();
         clipPath.addRoundRect(rect, rect.height() / 2f, rect.height() / 2f, Path.Direction.CW);
