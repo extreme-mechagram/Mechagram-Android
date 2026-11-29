@@ -233,20 +233,93 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             canvas.rotate(rotate);
             final float scale = ascale * bounce.getScale(0.1f);
             canvas.scale(scale, scale);
-            particles.process();
-            particles.draw(canvas, color, alpha);
             if (gradientPaint != null) {
-                gradientPaint.setAlpha((int) (0xFF * alpha * gradientAlpha));
+                gradientPaint.setAlpha((int) (0xFF * alpha * gradientAlpha * 0.55f));
                 canvas.drawRect(-gsz / 2.0f, -gsz / 2.0f, gsz / 2.0f, gsz / 2.0f, gradientPaint);
             }
+            drawBubble(canvas, alpha);
+            particles.process();
+            particles.draw(canvas, 0xFFFFFFFF, alpha * 0.8f);
             if (emojiDrawable != null) {
-                final int sz = dp(24);
+                final int sz = dp(26);
                 emojiDrawable.setBounds(-sz / 2, -sz / 2, sz / 2, sz / 2);
                 emojiDrawable.setAlpha((int) (0xFF * alpha));
                 emojiDrawable.draw(canvas);
             }
             canvas.restore();
         }
+    }
+
+    // Mechagram: each pinned gift floats in a glass bubble, and the avatar gets
+    // a soft light rim, like the profile header of the current Telegram apps.
+    private static final float BUBBLE_RADIUS = 22.5f;
+    private final Paint bubbleFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bubbleRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bubbleShinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bubbleShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint avatarRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint avatarGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF shineRect = new RectF();
+    private boolean bubblePaintsReady;
+
+    private void ensureBubblePaints() {
+        if (bubblePaintsReady) return;
+        bubblePaintsReady = true;
+        final float r = dp(BUBBLE_RADIUS);
+        bubbleFillPaint.setShader(new RadialGradient(-r * 0.18f, -r * 0.22f, r * 1.15f,
+                new int[]{0x26FFFFFF, 0x4DE8EEF5, 0x99FFFFFF},
+                new float[]{0f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+        bubbleRimPaint.setStyle(Paint.Style.STROKE);
+        bubbleRimPaint.setStrokeWidth(dpf2(1.2f));
+        bubbleRimPaint.setColor(0xB3FFFFFF);
+        bubbleShinePaint.setShader(new RadialGradient(0, 0, dp(9),
+                new int[]{0xE6FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+        bubbleShadowPaint.setShader(new RadialGradient(0, dp(3), r * 1.25f,
+                new int[]{0x33000000, 0x00000000}, new float[]{0.75f, 1f}, Shader.TileMode.CLAMP));
+        avatarRimPaint.setStyle(Paint.Style.STROKE);
+        avatarRimPaint.setStrokeWidth(dpf2(2.4f));
+        avatarGlowPaint.setStyle(Paint.Style.STROKE);
+    }
+
+    private void drawBubble(Canvas canvas, float alpha) {
+        ensureBubblePaints();
+        final float r = dp(BUBBLE_RADIUS);
+        final int a = (int) (0xFF * alpha);
+        bubbleShadowPaint.setAlpha(a);
+        canvas.drawCircle(0, 0, r * 1.25f, bubbleShadowPaint);
+        bubbleFillPaint.setAlpha(a);
+        canvas.drawCircle(0, 0, r, bubbleFillPaint);
+        bubbleRimPaint.setAlpha((int) (0xB3 * alpha));
+        canvas.drawCircle(0, 0, r - dpf2(0.6f), bubbleRimPaint);
+        // Specular highlight, upper left.
+        canvas.save();
+        canvas.translate(-r * 0.42f, -r * 0.48f);
+        canvas.rotate(-35);
+        canvas.scale(1f, 0.6f);
+        bubbleShinePaint.setAlpha(a);
+        canvas.drawCircle(0, 0, dp(9), bubbleShinePaint);
+        canvas.restore();
+        // Small reflection, lower right.
+        canvas.save();
+        canvas.translate(r * 0.5f, r * 0.52f);
+        canvas.scale(0.45f, 0.3f);
+        bubbleShinePaint.setAlpha((int) (0x99 * alpha));
+        canvas.drawCircle(0, 0, dp(9), bubbleShinePaint);
+        canvas.restore();
+    }
+
+    private void drawAvatarRim(Canvas canvas, float cx, float cy, float radius, float alpha) {
+        if (alpha <= 0f || radius <= 0f) return;
+        ensureBubblePaints();
+        avatarRimPaint.setShader(new android.graphics.LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius,
+                new int[]{0xFFFFFFFF, 0x59FFFFFF, 0xE6FFFFFF}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        avatarRimPaint.setAlpha((int) (0xFF * alpha));
+        canvas.drawCircle(cx, cy, radius - dpf2(1.2f), avatarRimPaint);
+        avatarGlowPaint.setStrokeWidth(dp(6));
+        avatarGlowPaint.setShader(new RadialGradient(cx, cy, radius + dp(6),
+                new int[]{0x00FFFFFF, 0x40FFFFFF, 0x00FFFFFF}, new float[]{0.86f, 0.93f, 1f}, Shader.TileMode.CLAMP));
+        avatarGlowPaint.setAlpha((int) (0xFF * alpha));
+        canvas.drawCircle(cx, cy, radius + dp(2), avatarGlowPaint);
     }
 
     private StarsController.GiftsList list;
@@ -398,6 +471,11 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
         float expandScale = expandY / maxExpandY;
         float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
+
+        if (dialogId >= 0) {
+            drawAvatarRim(canvas, realCX, realCY, Math.min(realW, realH) / 2f,
+                    collapseProgress * (1.0f - expandProgress) * (1.0f - actionBarProgress) * closedAlpha);
+        }
 
         for (int i = 0; i < gifts.size(); ++i) {
             final Gift gift = gifts.get(i);
