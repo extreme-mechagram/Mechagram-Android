@@ -305,4 +305,9 @@
     <string name="WalletCardDesignBlue">Кобальт</string>
     <string name="WalletCardDesignRed">Рубин</string>
     <string name="WalletCardDesignGreen">Изумруд · в стиле Сбера</string>
+    <string name="MechagramCardChangeView">Изменить вид</string>
+    <string name="MechagramCardBgUploading">Загружаю фон карты…</string>
+    <string name="MechagramCardBgDone">Фон карты обновлён</string>
+    <string name="MechagramCardBgFailed">Не удалось поставить фон карты</string>
+    <string name="MechagramCardBgTooBig">GIF слишком большой (до 8 МБ)</string>
 </resources>
