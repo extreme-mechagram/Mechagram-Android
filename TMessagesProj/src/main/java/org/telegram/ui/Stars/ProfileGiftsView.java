@@ -240,11 +240,8 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             canvas.rotate(rotate);
             final float scale = ascale * bounce.getScale(0.1f);
             canvas.scale(scale, scale);
-            if (gradientPaint != null) {
-                gradientPaint.setAlpha((int) (0xFF * alpha * gradientAlpha * 0.55f));
-                canvas.drawRect(-gsz / 2.0f, -gsz / 2.0f, gsz / 2.0f, gsz / 2.0f, gradientPaint);
-            }
-            drawBubble(canvas, alpha);
+            // Soap bubble: the gift's colour glow is replaced by the milky bubble.
+            drawBubble(canvas, alpha, bobPhase);
             particles.process();
             particles.draw(canvas, 0xFFFFFFFF, alpha * 0.8f);
             if (emojiDrawable != null) {
@@ -273,45 +270,50 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         if (bubblePaintsReady) return;
         bubblePaintsReady = true;
         final float r = dp(BUBBLE_RADIUS);
-        bubbleFillPaint.setShader(new RadialGradient(-r * 0.18f, -r * 0.22f, r * 1.15f,
-                new int[]{0x26FFFFFF, 0x4DE8EEF5, 0x99FFFFFF},
-                new float[]{0f, 0.72f, 1f}, Shader.TileMode.CLAMP));
-        bubbleRimPaint.setStyle(Paint.Style.STROKE);
-        bubbleRimPaint.setStrokeWidth(dpf2(1.2f));
-        bubbleRimPaint.setColor(0xB3FFFFFF);
+        // Milky soap bubble: almost clear in the middle, glowing white towards the
+        // edge, with a soft halo outside — no hard rim, no dark shadow.
+        bubbleFillPaint.setShader(new RadialGradient(0, 0, r,
+                new int[]{0x14FFFFFF, 0x1FFFFFFF, 0x52FFFFFF, 0xB8FFFFFF, 0x80FFFFFF},
+                new float[]{0f, 0.5f, 0.78f, 0.95f, 1f}, Shader.TileMode.CLAMP));
+        bubbleShadowPaint.setShader(new RadialGradient(0, 0, r * 1.22f,
+                new int[]{0x00FFFFFF, 0x33FFFFFF, 0x00FFFFFF},
+                new float[]{0.74f, 0.83f, 1f}, Shader.TileMode.CLAMP));
+        bubbleRimPaint.setShader(new RadialGradient(r * 0.15f, r * 0.35f, r * 0.9f,
+                new int[]{0x24000000, 0x00000000}, null, Shader.TileMode.CLAMP));
         bubbleShinePaint.setShader(new RadialGradient(0, 0, dp(9),
-                new int[]{0xE6FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
-        bubbleShadowPaint.setShader(new RadialGradient(0, dp(3), r * 1.25f,
-                new int[]{0x33000000, 0x00000000}, new float[]{0.75f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0x99FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
         avatarRimPaint.setStyle(Paint.Style.STROKE);
         avatarRimPaint.setStrokeWidth(dpf2(2.4f));
         avatarGlowPaint.setStyle(Paint.Style.STROKE);
     }
 
-    private void drawBubble(Canvas canvas, float alpha) {
+    private void drawBubble(Canvas canvas, float alpha, float phase) {
         ensureBubblePaints();
         final float r = dp(BUBBLE_RADIUS);
         final int a = (int) (0xFF * alpha);
+        // The bubble's skin wobbles slowly, like a real soap bubble.
+        final double t = android.os.SystemClock.uptimeMillis() / 1000.0;
+        final float wobbleX = 1f + 0.045f * (float) Math.sin(t * 2.3 + phase);
+        final float wobbleY = 1f + 0.045f * (float) Math.cos(t * 1.9 + phase * 1.3);
+        canvas.save();
+        canvas.rotate((float) Math.toDegrees(phase));
+        canvas.scale(wobbleX, wobbleY);
+        canvas.rotate(-(float) Math.toDegrees(phase));
         bubbleShadowPaint.setAlpha(a);
-        canvas.drawCircle(0, 0, r * 1.25f, bubbleShadowPaint);
+        canvas.drawCircle(0, 0, r * 1.22f, bubbleShadowPaint);
         bubbleFillPaint.setAlpha(a);
         canvas.drawCircle(0, 0, r, bubbleFillPaint);
-        bubbleRimPaint.setAlpha((int) (0xB3 * alpha));
-        canvas.drawCircle(0, 0, r - dpf2(0.6f), bubbleRimPaint);
-        // Specular highlight, upper left.
+        // A faint shade at the lower side gives the bubble volume.
+        bubbleRimPaint.setAlpha(a);
+        canvas.drawCircle(0, 0, r * 0.92f, bubbleRimPaint);
+        // Soft highlight, upper left.
         canvas.save();
-        canvas.translate(-r * 0.42f, -r * 0.48f);
+        canvas.translate(-r * 0.4f, -r * 0.45f);
         canvas.rotate(-35);
-        canvas.scale(1f, 0.6f);
+        canvas.scale(1f, 0.55f);
         bubbleShinePaint.setAlpha(a);
-        canvas.drawCircle(0, 0, dp(9), bubbleShinePaint);
+        canvas.drawCircle(0, 0, dp(8), bubbleShinePaint);
         canvas.restore();
-        // Small reflection, lower right.
-        canvas.save();
-        canvas.translate(r * 0.5f, r * 0.52f);
-        canvas.scale(0.45f, 0.3f);
-        bubbleShinePaint.setAlpha((int) (0x99 * alpha));
-        canvas.drawCircle(0, 0, dp(9), bubbleShinePaint);
         canvas.restore();
     }
 
@@ -626,13 +628,13 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         try {
             performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
         } catch (Exception ignore) {}
-        overlayHost.invalidate();
+        overlayHost.postInvalidateOnAnimation();
     }
 
     private void endDrag() {
         if (overlayHost != null) {
             overlayHost.getOverlay().remove(dragDrawable);
-            overlayHost.invalidate();
+            overlayHost.postInvalidateOnAnimation();
         }
         dragGift = null;
         dragging = false;
@@ -684,7 +686,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         canvas.rotate(-angle);
         gift.draw(canvas, 0, 0, scale, 0, Math.max(gift.homeAlpha, 0.95f), 1f);
         canvas.restore();
-        overlayHost.invalidate();
+        overlayHost.postInvalidateOnAnimation();
     }
 
     @Override
@@ -719,12 +721,12 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 velY = velY * 0.6f + (ny - dragY) / dt * 0.4f;
                 dragX = nx;
                 dragY = ny;
-                overlayHost.invalidate();
+                overlayHost.postInvalidateOnAnimation();
             }
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             if (dragging) {
                 returning = true;
-                if (overlayHost != null) overlayHost.invalidate();
+                if (overlayHost != null) overlayHost.postInvalidateOnAnimation();
             } else if (pressedGift != null) {
                 if (action == MotionEvent.ACTION_UP) {
                     onGiftClick(pressedGift);
