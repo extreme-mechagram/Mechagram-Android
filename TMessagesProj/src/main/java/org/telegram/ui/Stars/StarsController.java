@@ -172,6 +172,7 @@ public class StarsController {
 
     private long lastBalanceLoaded;
     private boolean balanceLoading, balanceLoaded;
+    private final ArrayList<Runnable> balanceLoadCallbacks = new ArrayList<>();
     @NonNull
     public TL_stars.StarsAmount balance = TL_stars.StarsAmount.ofStars(0);
     public long minus;
@@ -199,7 +200,14 @@ public class StarsController {
     }
 
     public TL_stars.StarsAmount getBalance(boolean withMinus, Runnable loaded, boolean force) {
-        if ((!balanceLoaded || System.currentTimeMillis() - lastBalanceLoaded > 1000 * 60) && !balanceLoading || force) {
+        if (balanceLoading) {
+            if (loaded != null) {
+                balanceLoadCallbacks.add(loaded);
+            }
+        } else if (!balanceLoaded || System.currentTimeMillis() - lastBalanceLoaded > 1000 * 60 || force) {
+            if (loaded != null) {
+                balanceLoadCallbacks.add(loaded);
+            }
             balanceLoading = true;
             TL_stars.TL_payments_getStarsStatus req = new TL_stars.TL_payments_getStarsStatus();
             req.ton = ton;
@@ -207,9 +215,11 @@ public class StarsController {
             ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
                 boolean updatedTransactions = false;
                 boolean updatedSubscriptions = false;
-                boolean updatedBalance = !balanceLoaded;
-                lastBalanceLoaded = System.currentTimeMillis();
+                boolean updatedBalance = false;
                 if (res instanceof TL_stars.StarsStatus) {
+                    updatedBalance = !balanceLoaded;
+                    balanceLoaded = true;
+                    lastBalanceLoaded = System.currentTimeMillis();
                     TL_stars.StarsStatus r = (TL_stars.StarsStatus) res;
                     MessagesController.getInstance(currentAccount).putUsers(r.users, false);
                     MessagesController.getInstance(currentAccount).putChats(r.chats, false);
@@ -245,7 +255,8 @@ public class StarsController {
                     this.minus = 0;
                 }
                 balanceLoading = false;
-                balanceLoaded = true;
+                final ArrayList<Runnable> callbacks = new ArrayList<>(balanceLoadCallbacks);
+                balanceLoadCallbacks.clear();
                 if (updatedBalance) {
                     NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starBalanceUpdated);
                 }
@@ -256,10 +267,12 @@ public class StarsController {
                     NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starSubscriptionsLoaded);
                 }
 
-                if (loaded != null) {
-                    loaded.run();
+                for (Runnable callback : callbacks) {
+                    callback.run();
                 }
-            }));
+            }), ConnectionsManager.RequestFlagFailOnServerErrors);
+        } else if (loaded != null) {
+            AndroidUtilities.runOnUIThread(loaded);
         }
         if (withMinus && minus > 0) {
             AmountUtils.Amount b = AmountUtils.Amount.ofSafe(balance);
@@ -2834,6 +2847,7 @@ public class StarsController {
         final Theme.ResourcesProvider resourcesProvider = getResourceProvider();
 
         if (gift == null || context == null) {
+            whenDone.run(null);
             return;
         }
 
@@ -2846,7 +2860,7 @@ public class StarsController {
                     }
                     return;
                 }
-                getResellingGiftForm(gift, dialogId, whenDone);
+                getResellingGiftForm(gift, dialogId, message, hideMyName, whenDone);
             });
             return;
         }
@@ -2874,7 +2888,7 @@ public class StarsController {
             } else {
                 whenDone.run((TLRPC.TL_payments_paymentFormStarGift) res);
             }
-        }));
+        }), ConnectionsManager.RequestFlagFailOnServerErrors);
     }
 
     public static long getFormStarsPrice(TLRPC.PaymentForm form) {
@@ -2896,7 +2910,10 @@ public class StarsController {
         final Context context = LaunchActivity.instance != null ? LaunchActivity.instance : ApplicationLoader.applicationContext;
         final Theme.ResourcesProvider resourcesProvider = getResourceProvider();
 
-        if (gift == null || context == null) {
+        if (form == null || gift == null || context == null) {
+            if (whenDone != null) {
+                whenDone.run(false, null);
+            }
             return;
         }
 
@@ -2909,7 +2926,7 @@ public class StarsController {
                     }
                     return;
                 }
-                buyResellingGift(form, gift, dialogId, whenDone);
+                buyResellingGift(form, gift, dialogId, message, hideMyName, whenDone);
             });
             return;
         }
@@ -2956,7 +2973,7 @@ public class StarsController {
                     final boolean[] purchased = new boolean[] { false };
                     StarsIntroActivity.StarsNeededSheet sheet = new StarsIntroActivity.StarsNeededSheet(context, resourcesProvider, stars, StarsIntroActivity.StarsNeededSheet.TYPE_STAR_GIFT_BUY, name, () -> {
                         purchased[0] = true;
-                        buyResellingGift(form, gift, dialogId, whenDone);
+                        buyResellingGift(form, gift, dialogId, message, hideMyName, whenDone);
                     }, 0);
                     sheet.setOnDismissListener(d -> {
                         if (whenDone != null && !purchased[0]) {
@@ -3001,7 +3018,7 @@ public class StarsController {
             if (LaunchActivity.instance != null && LaunchActivity.instance.getFireworksOverlay() != null) {
                 LaunchActivity.instance.getFireworksOverlay().start(true);
             }
-        }));
+        }), ConnectionsManager.RequestFlagFailOnServerErrors);
     }
 
     public final LongSparseArray<GiftsCollections> giftCollections = new LongSparseArray<>();
