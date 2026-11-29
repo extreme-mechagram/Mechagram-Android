@@ -169,7 +169,27 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
     private static final int WALLET_BLUE_LIGHT = 0xFF45B8F7;
     private static Typeface walletAddressTypeface;
 
+    private static final String CARD_DESIGN_PREFERENCE = "gram_wallet_card_design";
     private WalletCardComponent card;
+
+    private void chooseCardDesign() {
+        if (card == null || getParentActivity() == null) return;
+        final WalletCardDesign[] designs = WalletCardDesign.values();
+        final CharSequence[] names = new CharSequence[designs.length];
+        for (int i = 0; i < designs.length; i++) {
+            names[i] = getString(designs[i].title);
+        }
+        new AlertDialog.Builder(getParentActivity(), resourceProvider)
+            .setTitle(getString(R.string.WalletCardDesign))
+            .setItems(names, (dialog, index) -> {
+                final WalletCardDesign design = designs[index];
+                MessagesController.getMainSettings(currentAccount).edit()
+                    .putString(CARD_DESIGN_PREFERENCE, design.name()).apply();
+                card.setDesign(design);
+            })
+            .setNegativeButton(getString(R.string.Cancel), null)
+            .show();
+    }
     private View cardShadowView;
     private int cardItemPosition;
     private FrameLayout cardLayer;
@@ -403,6 +423,10 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
             };
             updateRunnables.add(currenciesLoaded);
             layoutCurrencies.run();
+            o.add(R.drawable.wallet_globe, getString(R.string.WalletCardDesign), () -> {
+                o.dismiss();
+                chooseCardDesign();
+            });
             o.add(R.drawable.wallet_lock, getString(R.string.Passcode), () -> {
                 o.dismiss();
                 presentFragment(PasscodeActivity.determineOpenFragment());
@@ -688,6 +712,8 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
         balanceLayout = card.getBalanceLayout();
         balanceView = card.getBalanceView();
         usdBalanceView = card.getUsdBalanceView();
+        card.setDesign(WalletCardDesign.fromPreference(
+            MessagesController.getMainSettings(currentAccount).getString(CARD_DESIGN_PREFERENCE, "")));
         card.setCardHolder(UserObject.getUserName(getUserConfig().getCurrentUser()).toUpperCase());
 
         searchButtonsCollapse = 0;

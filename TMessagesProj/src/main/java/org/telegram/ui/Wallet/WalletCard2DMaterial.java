@@ -228,7 +228,13 @@ final class WalletCard2DMaterial {
         qrBrushMask.setLocalMatrix(matrix);
     }
 
-    void drawSurface(Canvas canvas, float[] style) {
+    void drawSurface(Canvas canvas, float[] style, WalletCardDesign design) {
+        if (design != WalletCardDesign.ORIGINAL) {
+            rimDark = design.dark;
+            rimLight = design.light;
+            design.draw(canvas, paint, !depthBackFacing);
+            return;
+        }
         for (int pass = 0; pass < (style == null ? 1 : 2); pass++) {
             int d = 0xff2368d5, l = 0xff278ff7;
             if (style != null) {
@@ -466,12 +472,12 @@ final class WalletCard2DMaterial {
         }
     }
 
-    void drawDepth(Canvas canvas, float[] style) {
+    void drawDepth(Canvas canvas, float[] style, WalletCardDesign design) {
         if (depthScale == 0) return;
         // A face-on card exposes no edge; strokes would only leave a subpixel outline around the face.
         if (Math.abs(Math.sin(Math.toRadians(pitch))) < FLAT_DEPTH_SIN && Math.abs(Math.sin(Math.toRadians(yaw))) < FLAT_DEPTH_SIN) return;
-        int dark = WalletGiftPalette.card2DEdgeTone(0xff088fee, style);
-        int light = WalletGiftPalette.card2DEdgeTone(0xff16abf9, style);
+        int dark = design == WalletCardDesign.ORIGINAL ? WalletGiftPalette.card2DEdgeTone(0xff088fee, style) : design.dark;
+        int light = design == WalletCardDesign.ORIGINAL ? WalletGiftPalette.card2DEdgeTone(0xff16abf9, style) : design.light;
         paint.setShader(null); paint.setAlpha(255);
         paint.setColor(depthColor(dark, light, .55f * EDGE_BRIGHTNESS, 0, 0));
         depthPath.rewind(); depthPath.moveTo(depthBack[0], depthBack[1]);

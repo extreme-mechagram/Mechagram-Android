@@ -44,6 +44,14 @@ public class WalletCard2DView extends FrameLayout implements SensorEventListener
     private static final long PRESS_ANIMATION_DURATION = 80L;
     private static final int DEFAULT_QR_BUTTON_RIGHT_PADDING = 46;
 
+    private WalletCardDesign design = WalletCardDesign.ORIGINAL;
+
+    void setDesign(WalletCardDesign design) {
+        this.design = design;
+        gradientSurface.invalidate();
+        invalidate();
+    }
+
     void setStickerStyle(float[] style) {
         gradientSurface.style = style;
         projectedCard.invalidate();
@@ -656,7 +664,7 @@ public class WalletCard2DView extends FrameLayout implements SensorEventListener
         @Override
         protected void dispatchDraw(Canvas canvas) {
             // Depth is already projected in screen space, independently of the front face.
-            if (material != null) material.drawDepth(canvas, gradientSurface.style);
+            if (material != null) material.drawDepth(canvas, gradientSurface.style, design);
             if (!validProjection) return;
             int save = canvas.save();
             canvas.concat(projection);
@@ -702,8 +710,8 @@ public class WalletCard2DView extends FrameLayout implements SensorEventListener
             super.onDraw(canvas);
             int save = canvas.save();
             canvas.scale(getWidth() / 336f, getHeight() / 205f);
-            if (material != null) material.drawSurface(canvas, style);
-            else canvas.drawColor(WalletGiftPalette.card2DEdgeTone(0xff088fee, style));
+            if (material != null) material.drawSurface(canvas, style, design);
+            else canvas.drawColor(design == WalletCardDesign.ORIGINAL ? WalletGiftPalette.card2DEdgeTone(0xff088fee, style) : design.dark);
             canvas.restoreToCount(save);
         }
     }

@@ -424,6 +424,10 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         outlineShadowPass = false;
     }
 
+    void setDesign(WalletCardDesign design) {
+        ((WalletCard2DView) cardView).setDesign(design);
+    }
+
     void setStickerStyle(float[] style) {
         stickerStyle = style;
         updateDiamondSpriteTint();

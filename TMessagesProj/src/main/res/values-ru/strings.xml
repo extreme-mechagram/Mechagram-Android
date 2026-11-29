@@ -299,4 +299,10 @@
     <string name="MechagramDeleteAccountFinal">Это действие нельзя отменить. Удалить аккаунт сейчас?</string>
     <string name="MechagramDeleteAccountConfirm">Удалить</string>
     <string name="MechagramDeleteAccountScheduled">Аккаунт защищён облачным паролем, поэтому он будет удалён через 7 дней. Отменить удаление можно по ссылке из служебного уведомления.</string>
+    <string name="WalletCardDesign">Оформление карты</string>
+    <string name="WalletCardDesignOriginal">Оригинал</string>
+    <string name="WalletCardDesignBlack">Black · в стиле Т-Банка</string>
+    <string name="WalletCardDesignBlue">Кобальт</string>
+    <string name="WalletCardDesignRed">Рубин</string>
+    <string name="WalletCardDesignGreen">Изумруд · в стиле Сбера</string>
 </resources>
