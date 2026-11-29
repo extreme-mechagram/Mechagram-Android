@@ -301,6 +301,7 @@ public class BitmapsCache {
                 RandomAccessFile finalRandomAccessFile1 = randomAccessFile;
                 bitmapCompressExecutor.execute(() -> {
                     if (cancelled.get() || closed.get()) {
+                        countDownLatch[finalIndex].countDown();
                         return;
                     }
 
@@ -308,7 +309,20 @@ public class BitmapsCache {
                     if (Build.VERSION.SDK_INT <= 28) {
                         format = Bitmap.CompressFormat.PNG;
                     }
-                    bitmap[finalIndex].compress(format, compressQuality, byteArrayOutputStream[finalIndex]);
+                    // Cancelling the cache recycles the frame bitmaps while this
+                    // task may still be queued: "Can't compress a recycled bitmap"
+                    // crashed the app. A recycled frame just abandons the cache.
+                    try {
+                        Bitmap frame = bitmap[finalIndex];
+                        if (frame == null || frame.isRecycled()) {
+                            throw new IllegalStateException("frame bitmap recycled");
+                        }
+                        frame.compress(format, compressQuality, byteArrayOutputStream[finalIndex]);
+                    } catch (Exception e) {
+                        closed.set(true);
+                        countDownLatch[finalIndex].countDown();
+                        return;
+                    }
                     int size = byteArrayOutputStream[finalIndex].count;
 
                     try {

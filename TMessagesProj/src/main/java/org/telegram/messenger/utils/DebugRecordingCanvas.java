@@ -1672,13 +1672,15 @@ public class DebugRecordingCanvas extends Canvas {
     @Override
     public void drawPatch(@NonNull NinePatch patch, @NonNull Rect dst, @Nullable Paint paint) {
         record(new DrawPatchCmd(patch, dst, paint));
-        super.drawPatch(patch, dst, paint);
+        // Canvas.drawPatch is not linkable on Android 11 and older (NoSuchMethodError).
+        try { super.drawPatch(patch, dst, paint); } catch (NoSuchMethodError ignored) { }
     }
 
     @Override
     public void drawPatch(@NonNull NinePatch patch, @NonNull RectF dst, @Nullable Paint paint) {
         record(new DrawPatchCmd(patch, dst, paint));
-        super.drawPatch(patch, dst, paint);
+        // Canvas.drawPatch is not linkable on Android 11 and older (NoSuchMethodError).
+        try { super.drawPatch(patch, dst, paint); } catch (NoSuchMethodError ignored) { }
     }
 
     @Override

@@ -387,9 +387,9 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
             Collections.sort(attributes, (a, b) -> {
                 final Integer aCount = list.modelAttributesCounter.get(a.document.id);
                 final Integer bCount = list.modelAttributesCounter.get(b.document.id);
-                if (aCount == null) return 1;
-                if (bCount == null) return -1;
-                return bCount - aCount;
+                // Attributes without a counter go last; both missing compare equal (the old
+                // "return 1" for both broke TimSort: "Comparison method violates its general contract").
+                return Integer.compare(bCount == null ? -1 : bCount, aCount == null ? -1 : aCount);
             });
             final UniversalRecyclerView listView = new UniversalRecyclerView(this, (items, adapter) -> {
                 final String q = query[0].toLowerCase(), tq = AndroidUtilities.translitSafe(q);
@@ -500,9 +500,9 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
             Collections.sort(attributes, (a, b) -> {
                 final Integer aCount = list.backdropAttributesCounter.get(a.backdrop_id);
                 final Integer bCount = list.backdropAttributesCounter.get(b.backdrop_id);
-                if (aCount == null) return 1;
-                if (bCount == null) return -1;
-                return bCount - aCount;
+                // Attributes without a counter go last; both missing compare equal (the old
+                // "return 1" for both broke TimSort: "Comparison method violates its general contract").
+                return Integer.compare(bCount == null ? -1 : bCount, aCount == null ? -1 : aCount);
             });
             final UniversalRecyclerView listView = new UniversalRecyclerView(this, (items, adapter) -> {
                 final String q = query[0].toLowerCase(), tq = AndroidUtilities.translitSafe(q);
@@ -613,9 +613,9 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
             Collections.sort(attributes, (a, b) -> {
                 final Integer aCount = list.patternAttributesCounter.get(a.document.id);
                 final Integer bCount = list.patternAttributesCounter.get(b.document.id);
-                if (aCount == null) return 1;
-                if (bCount == null) return -1;
-                return bCount - aCount;
+                // Attributes without a counter go last; both missing compare equal (the old
+                // "return 1" for both broke TimSort: "Comparison method violates its general contract").
+                return Integer.compare(bCount == null ? -1 : bCount, aCount == null ? -1 : aCount);
             });
             final UniversalRecyclerView listView = new UniversalRecyclerView(this, (items, adapter) -> {
                 final String q = query[0].toLowerCase(), tq = AndroidUtilities.translitSafe(q);
@@ -2022,9 +2022,9 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                 Collections.sort(attributes, (a, b) -> {
                     final Integer aCount = state.resaleList.modelAttributesCounter.get(a.document.id);
                     final Integer bCount = state.resaleList.modelAttributesCounter.get(b.document.id);
-                    if (aCount == null) return 1;
-                    if (bCount == null) return -1;
-                    return bCount - aCount;
+                    // Attributes without a counter go last; both missing compare equal (the old
+                    // "return 1" for both broke TimSort: "Comparison method violates its general contract").
+                    return Integer.compare(bCount == null ? -1 : bCount, aCount == null ? -1 : aCount);
                 });
                 final UniversalRecyclerView listView = new UniversalRecyclerView(context, currentAccount, 0, (items, adapter) -> {
                     final String q = query[0].toLowerCase(), tq = AndroidUtilities.translitSafe(q);
@@ -2134,9 +2134,9 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                 Collections.sort(attributes, (a, b) -> {
                     final Integer aCount = state.resaleList.backdropAttributesCounter.get(a.backdrop_id);
                     final Integer bCount = state.resaleList.backdropAttributesCounter.get(b.backdrop_id);
-                    if (aCount == null) return 1;
-                    if (bCount == null) return -1;
-                    return bCount - aCount;
+                    // Attributes without a counter go last; both missing compare equal (the old
+                    // "return 1" for both broke TimSort: "Comparison method violates its general contract").
+                    return Integer.compare(bCount == null ? -1 : bCount, aCount == null ? -1 : aCount);
                 });
                 final UniversalRecyclerView listView = new UniversalRecyclerView(context, currentAccount, 0, (items, adapter) -> {
                     final String q = query[0].toLowerCase(), tq = AndroidUtilities.translitSafe(q);
@@ -2246,9 +2246,9 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                 Collections.sort(attributes, (a, b) -> {
                     final Integer aCount = state.resaleList.patternAttributesCounter.get(a.document.id);
                     final Integer bCount = state.resaleList.patternAttributesCounter.get(b.document.id);
-                    if (aCount == null) return 1;
-                    if (bCount == null) return -1;
-                    return bCount - aCount;
+                    // Attributes without a counter go last; both missing compare equal (the old
+                    // "return 1" for both broke TimSort: "Comparison method violates its general contract").
+                    return Integer.compare(bCount == null ? -1 : bCount, aCount == null ? -1 : aCount);
                 });
                 final UniversalRecyclerView listView = new UniversalRecyclerView(context, currentAccount, 0, (items, adapter) -> {
                     final String q = query[0].toLowerCase(), tq = AndroidUtilities.translitSafe(q);

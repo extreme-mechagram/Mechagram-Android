@@ -30261,8 +30261,12 @@ public class ChatActivity extends BaseFragment implements
                 if (topChatPanelView == null) {
                     return;
                 }
-                addContactItem.setVisibility(View.VISIBLE);
-                addContactItem.setText(LocaleController.getString(R.string.AddToContacts));
+                // addContactItem lives in the header menu, which is not built yet
+                // when the chat is opened from the report sheet.
+                if (addContactItem != null) {
+                    addContactItem.setVisibility(View.VISIBLE);
+                    addContactItem.setText(LocaleController.getString(R.string.AddToContacts));
+                }
                 addToContactsButton.setVisibility(View.VISIBLE);
                 if (showArchive) {
                     addToContactsButtonArchive = true;
@@ -30284,9 +30288,11 @@ public class ChatActivity extends BaseFragment implements
                 if (topChatPanelView == null) {
                     return;
                 }
-                addContactItem.setVisibility(View.VISIBLE);
+                if (addContactItem != null) {
+                    addContactItem.setVisibility(View.VISIBLE);
+                    addContactItem.setText(LocaleController.getString(R.string.ShareMyContactInfo));
+                }
                 addToContactsButton.setVisibility(View.VISIBLE);
-                addContactItem.setText(LocaleController.getString(R.string.ShareMyContactInfo));
                 addToContactsButton.setText(LocaleController.getString(R.string.ShareMyPhoneNoCaps));
                 addToContactsButton.setTag(1);
                 addToContactsButton.setVisibility(View.VISIBLE);
@@ -30296,8 +30302,10 @@ public class ChatActivity extends BaseFragment implements
                     if (topChatPanelView == null) {
                         return;
                     }
-                    addContactItem.setVisibility(View.VISIBLE);
-                    addContactItem.setText(LocaleController.getString(R.string.ShareMyContactInfo));
+                    if (addContactItem != null) {
+                        addContactItem.setVisibility(View.VISIBLE);
+                        addContactItem.setText(LocaleController.getString(R.string.ShareMyContactInfo));
+                    }
                     addToContactsButton.setTag(2);
                 } else if (addContactItem != null) {
                     addContactItem.setVisibility(View.GONE);
