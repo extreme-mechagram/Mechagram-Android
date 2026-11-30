@@ -59,7 +59,10 @@ for p in (ROOT/'TMessagesProj/src/main/res').glob('values*/strings.xml'):
 edit('gradle.properties',lambda s:replace(replace(replace(s,'APP_PACKAGE=org.telegram.messenger','APP_PACKAGE='+PACKAGE),'APP_VERSION_CODE=7112','APP_VERSION_CODE=7113'),'APP_VERSION_NAME=12.10.6','APP_VERSION_NAME=12.10.6-Xsenogram-2026.11.30'))
 # Both common phone ABIs, without an unnecessary four-architecture native build.
 edit('TMessagesProj_AppStandalone/build.gradle',lambda s:replace(replace(replace(s,'abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"','abiFilters "armeabi-v7a", "arm64-v8a"'),'debuggable true','debuggable false'),'jniDebuggable true','jniDebuggable false') if 'jniDebuggable true' in s else replace(replace(s,'abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"','abiFilters "armeabi-v7a", "arm64-v8a"'),'debuggable true','debuggable false'))
+edit('TMessagesProj_AppStandalone/build.gradle',lambda s:replace(s,'applicationIdSuffix ".web"','applicationIdSuffix ""',2))
 edit('TMessagesProj/build.gradle',lambda s:replace(s,'    defaultConfig {','    defaultConfig {\n        ndk { abiFilters "armeabi-v7a", "arm64-v8a" }'))
+for name in ('TMessagesProj/build.gradle','TMessagesProj_AppStandalone/build.gradle'):
+ edit(name,lambda text:replace(text,"arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-21'","arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-21', '-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache'"))
 # Compile the Firebase resource references with a private-fork placeholder rather
 # than sending registration traffic to the official Telegram Firebase project.
 for p in ROOT.glob('*/google-services.json'):

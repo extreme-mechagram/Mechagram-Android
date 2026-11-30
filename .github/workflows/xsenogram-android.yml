@@ -12,6 +12,11 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    env:
+      CCACHE_DIR: /home/runner/.cache/xsenogram-ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: 'true'
+      CCACHE_COMPILERCHECK: content
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,6 +30,20 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - uses: actions/cache/restore@v4
+        id: nativecache
+        with:
+          path: /home/runner/.cache/xsenogram-ccache
+          key: xsenogram-native-v1-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: xsenogram-native-v1-${{ runner.os }}-
+      - name: Install native compiler cache
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ccache
+          mkdir -p "$CCACHE_DIR"
+          ccache -M 4G
       - name: Configure Xsenogram and native GRAM wallet
         run: python3 Tools/xsenogram/prepare.py
       - name: Test exact GRAM amounts
@@ -35,6 +54,8 @@ jobs:
       - name: Install Android toolchain
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - name: Compile and check Java before the native libraries
+        run: bash gradlew --no-daemon --max-workers=3 -Dorg.gradle.jvmargs='-Xmx6g -XX:MaxMetaspaceSize=1g' :TMessagesProj:compileDebugJavaWithJavac --stacktrace
       - name: Build phone APK
         run: bash gradlew --no-daemon --max-workers=3 -Dorg.gradle.jvmargs='-Xmx6g -XX:MaxMetaspaceSize=1g' :TMessagesProj_AppStandalone:assembleAfatDebug --stacktrace
       - name: Verify APK and record build
@@ -47,6 +68,11 @@ jobs:
           cp Tools/xsenogram/build-info.json output/
           git rev-parse HEAD > output/commit.txt
           sha256sum output/*.apk > output/SHA256SUMS.txt
+      - uses: actions/cache/save@v4
+        if: always() && !cancelled()
+        with:
+          path: /home/runner/.cache/xsenogram-ccache
+          key: xsenogram-native-v1-${{ runner.os }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: Xsenogram-Android
