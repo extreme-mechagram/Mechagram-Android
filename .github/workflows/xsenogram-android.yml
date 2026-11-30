@@ -45,7 +45,9 @@ jobs:
           mkdir -p "$CCACHE_DIR"
           ccache -M 4G
       - name: Configure Xsenogram and native GRAM wallet
-        run: python3 Tools/xsenogram/prepare.py
+        run: |
+          python3 Tools/xsenogram/prepare.py
+          python3 Tools/xsenogram/check_config.py
       - name: Test exact GRAM amounts
         run: |
           mkdir -p /tmp/gram-tests

@@ -67,6 +67,8 @@ for name in ('TMessagesProj/build.gradle','TMessagesProj_AppStandalone/build.gra
 # than sending registration traffic to the official Telegram Firebase project.
 for p in ROOT.glob('*/google-services.json'):
  data={'project_info':{'project_number':'100000000000','project_id':'xsenogram-private'},'client':[{'client_info':{'mobilesdk_app_id':'1:100000000000:android:0000000000000000000000','android_client_info':{'package_name':PACKAGE}},'api_key':[{'current_key':'AIzaSy'+'0'*33}],'services':{'appinvite_service':{'other_platform_oauth_client':[]}}}],'configuration_version':'1'}
+ if p.parent.name=='TMessagesProj':
+  data['client'][0]['client_info']['android_client_info']['package_name']='org.telegram.messenger'
  p.write_text(json.dumps(data),encoding="utf-8")
 (TOOLS/'build-info.json').write_text(json.dumps({'name':'Xsenogram','package':PACKAGE,'version':'12.10.6-Xsenogram-2026.11.30','server':IP,'port':PORT,'rsa_fingerprint':'9dbe5a4c45febeff','currency':'internal GRAM','wallet':'native TON ledger projection, bot-confirmed transfers','abis':['arm64-v8a','armeabi-v7a']},indent=2))
 print('Xsenogram server, wallet and phone ABIs configured')
