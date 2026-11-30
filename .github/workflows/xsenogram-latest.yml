@@ -42,6 +42,21 @@ jobs:
           assert set(changed)=={'TMessagesProj/jni/tgnet/ConnectionsManager.cpp','TMessagesProj/jni/tgnet/Handshake.cpp'},changed
           print('Client features unchanged. Only endpoint, port and RSA configured.')
           PY
+      - name: Set Xsenogram application package and name
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p=Path('gradle.properties');s=p.read_text();assert 'APP_PACKAGE=org.mechagram' in s;p.write_text(s.replace('APP_PACKAGE=org.mechagram','APP_PACKAGE=org.xsenogram.gram'))
+          p=Path('TMessagesProj_AppStandalone/build.gradle');s=p.read_text();old='applicationIdSuffix(project.hasProperty("mechagramPreview") ? ".preview" : ".web")';assert s.count(old)==2;p.write_text(s.replace(old,'applicationIdSuffix ""'))
+          count=0
+          for p in Path('TMessagesProj/src/main/res').glob('values*/strings.xml'):
+              s=p.read_text()
+              s,n=re.subn(r'(<string name="AppName(?:Beta)?">)[^<]*(</string>)',r'\g<1>Xsenogram\g<2>',s)
+              if n:p.write_text(s);count+=n
+          assert count>0
+          print('Application ID: org.xsenogram.gram; label: Xsenogram; feature sources unchanged')
+          PY
       - name: Install Android SDK packages
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
@@ -53,13 +68,13 @@ jobs:
           test -n "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           mkdir -p output
-          cp "$APK" output/Mechagram-13.2.17-Xsenogram.apk
+          cp "$APK" output/Xsenogram-13.2.17.apk
           git rev-parse HEAD > output/commit.txt
           git diff > output/connection-only.patch
           sha256sum output/*.apk > output/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Latest-Android-Xsenogram
+          name: Latest-Xsenogram-Package
           path: output/
           if-no-files-found: error
           retention-days: 30
