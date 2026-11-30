@@ -1,0 +1,65 @@
+name: Latest Android for Xsenogram
+on:
+  push:
+    branches: [xsenogram-latest]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: xsenogram-latest-apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Prepare build disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/swift
+          df -h .
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Set only Xsenogram endpoint and public RSA
+        run: |
+          python3 - <<'PY'
+          import re,json,subprocess
+          from pathlib import Path
+          p=Path('TMessagesProj/jni/tgnet/ConnectionsManager.cpp');s=p.read_text();a=s.index('void ConnectionsManager::initDatacenters()');b=s.index('\nvoid ',a+5)
+          part,n=re.subn(r'addAddressAndPort\("[^\"]+",\s*\d+,\s*([01]),\s*""\)',lambda m:'addAddressAndPort('+json.dumps('31.77.129.33' if m[1]=='0' else '::ffff:31.77.129.33')+', 2398, '+m[1]+', "")',s[a:b]);assert n>=1
+          p.write_text(s[:a]+part+s[b:])
+          p=Path('TMessagesProj/jni/tgnet/Handshake.cpp');s=p.read_text();key=Path('build-config/xsenogram-server-rsa.pub').read_text().strip()+'\n'
+          s,n=re.subn(r'serverPublicKeys\.emplace_back\(.*?\);',lambda _: 'serverPublicKeys.emplace_back('+json.dumps(key)+');',s,flags=re.S);assert n>0
+          s,n=re.subn(r'serverPublicKeysFingerprints\.push_back\(0x[0-9a-fA-F]+\);','serverPublicKeysFingerprints.push_back(0x9dbe5a4c45febeff);',s);assert n>0;p.write_text(s)
+          changed=subprocess.check_output(['git','diff','--name-only']).decode().splitlines()
+          assert set(changed)=={'TMessagesProj/jni/tgnet/ConnectionsManager.cpp','TMessagesProj/jni/tgnet/Handshake.cpp'},changed
+          print('Client features unchanged. Only endpoint, port and RSA configured.')
+          PY
+      - name: Install Android SDK packages
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - name: Build unchanged upstream feature set
+        run: bash gradlew -PmechagramPreview --no-daemon --max-workers=3 -Dorg.gradle.jvmargs='-Xmx6g -XX:MaxMetaspaceSize=1g' :TMessagesProj_AppStandalone:assembleAfatDebug --stacktrace
+      - name: Verify APK
+        run: |
+          APK=$(find TMessagesProj_AppStandalone/build/outputs/apk/afat/debug -name '*.apk' -print -quit)
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          mkdir -p output
+          cp "$APK" output/Mechagram-13.2.17-Xsenogram.apk
+          git rev-parse HEAD > output/commit.txt
+          git diff > output/connection-only.patch
+          sha256sum output/*.apk > output/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Latest-Android-Xsenogram
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
