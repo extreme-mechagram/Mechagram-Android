@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib, json, re, shutil
 ROOT=Path(__file__).resolve().parents[2]
 TOOLS=Path(__file__).resolve().parent
-IP='31.77.129.33';PORT=2398;PACKAGE='org.xsenogram.messenger'
+IP='31.77.129.33';PORT=2398;PACKAGE='org.xsenogram.gram'
 KEY=(TOOLS/'server-rsa.pub').read_text().strip()+'\n'
 
 def edit(name,fn):

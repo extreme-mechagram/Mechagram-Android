@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[2]
 props=(root/'gradle.properties').read_text()
 package=re.search(r'^APP_PACKAGE=(.+)$',props,re.M)[1].strip()
 app=(root/'TMessagesProj_AppStandalone/build.gradle').read_text()
-assert package=='org.xsenogram.messenger'
+assert package=='org.xsenogram.gram'
 assert re.findall(r'applicationIdSuffix\s+"([^"]*)"',app)==['','']
 for module,expected in [('TMessagesProj_AppStandalone',package),('TMessagesProj','org.telegram.messenger')]:
  data=json.loads((root/module/'google-services.json').read_text())
