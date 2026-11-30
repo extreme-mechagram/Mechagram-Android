@@ -1,0 +1,55 @@
+name: Xsenogram Android
+on:
+  push:
+    branches: [xsenogram-android]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: xsenogram-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Make room for the native phone libraries
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/swift
+          df -h .
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Configure Xsenogram and native GRAM wallet
+        run: python3 Tools/xsenogram/prepare.py
+      - name: Test exact GRAM amounts
+        run: |
+          mkdir -p /tmp/gram-tests
+          javac -encoding UTF-8 -d /tmp/gram-tests TMessagesProj/src/main/java/org/telegram/messenger/GramAmount.java Tools/xsenogram/GramAmountTest.java
+          java -cp /tmp/gram-tests GramAmountTest
+      - name: Install Android toolchain
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - name: Build phone APK
+        run: bash gradlew --no-daemon --max-workers=3 -Dorg.gradle.jvmargs='-Xmx6g -XX:MaxMetaspaceSize=1g' :TMessagesProj_AppStandalone:assembleAfatDebug --stacktrace
+      - name: Verify APK and record build
+        run: |
+          APK=$(find TMessagesProj_AppStandalone/build/outputs/apk/afat/debug -name '*.apk' -print -quit)
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          mkdir -p output
+          cp "$APK" output/Xsenogram-unsigned-for-local-resigning.apk
+          cp Tools/xsenogram/build-info.json output/
+          git rev-parse HEAD > output/commit.txt
+          sha256sum output/*.apk > output/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Xsenogram-Android
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
