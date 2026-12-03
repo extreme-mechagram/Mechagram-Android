@@ -812,6 +812,17 @@ public class GiftOfferSheet extends BottomSheetWithRecyclerListView {
         ));
         topView.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 24, 4, 24, 4));
 
+        final boolean scamBuyer = obj instanceof TLRPC.User ? (((TLRPC.User) obj).scam || ((TLRPC.User) obj).fake)
+                : obj instanceof TLRPC.Chat && (((TLRPC.Chat) obj).scam || ((TLRPC.Chat) obj).fake);
+        if (scamBuyer) {
+            final TextView scamView = new TextView(context);
+            scamView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            scamView.setTypeface(AndroidUtilities.bold());
+            ThemeBind.textColor(scamView, Theme.key_text_RedRegular, resourcesProvider);
+            scamView.setText(AndroidUtilities.replaceTags(formatString(R.string.MechagramOfferScamWarning, DialogObject.getShortName(dialogId))));
+            topView.addView(scamView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 24, 8, 24, 4));
+        }
+
         final FrameLayout tableLayout = new FrameLayout(context);
         tableLayout.setClipChildren(false);
         tableLayout.setClipToPadding(false);

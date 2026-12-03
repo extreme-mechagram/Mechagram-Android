@@ -33,13 +33,13 @@
     <!--code enter view-->
     <string name="YourCode">Verificación</string>
     <string name="SentSmsCode">Enviamos un SMS con un código de activación a tu teléfono **%1$s**.</string>
-    <string name="SentAppCode">Enviamos el código a la app de **Telegram** en tu otro dispositivo.</string>
-    <string name="SentAppCodeWithPhone">Enviamos el código a la **app de Telegram** para %1$s en tu otro dispositivo.</string>
-    <string name="SentAppCodeTitle">Revisa tus mensajes en Telegram</string>
+    <string name="SentAppCode">Enviamos el código a la app de **Mechagram** en tu otro dispositivo.</string>
+    <string name="SentAppCodeWithPhone">Enviamos el código a la **app de Mechagram** para %1$s en tu otro dispositivo.</string>
+    <string name="SentAppCodeTitle">Revisa tus mensajes en Mechagram</string>
     <string name="SentFragmentCode">Obtén el código de %1$s en la sección Anonymous Numbers en Fragment.</string>
     <string name="SentSmsCodeTitle">Pon el código</string>
     <string name="OpenFragment">Abrir Fragment</string>
-    <string name="SentCallCode">Estamos llamando al número **%1$s**.\n\nNo contestes. Telegram hará todo el proceso automáticamente.</string>
+    <string name="SentCallCode">Estamos llamando al número **%1$s**.\n\nNo contestes. Mechagram hará todo el proceso automáticamente.</string>
     <string name="SentCallOnly">Llamando a tu número **%1$s** para dictar el código.</string>
     <string name="CallText">Telegram te llamará en %1$d:%2$02d</string>
     <string name="SmsText">Enviándote un SMS en %1$d:%2$02d</string>
@@ -1258,18 +1258,18 @@
     <string name="PermissionDrawAboveOtherAppsTitle">Modo imagen en imagen</string>
     <string name="PermissionDrawAboveOtherAppsGroupCallTitle">Superposición del videochat</string>
     <!--Intro view-->
-    <string name="Page1Title">Telegram</string>
+    <string name="Page1Title">Mechagram</string>
     <string name="Page2Title">Rápido</string>
     <string name="Page3Title">Gratuito</string>
     <string name="Page4Title">Seguro</string>
     <string name="Page5Title">Poderoso</string>
     <string name="Page6Title">Basado en la nube</string>
     <string name="Page1Message">La app de mensajería **más rápida**\ndel mundo. Es **gratis** y **segura**.</string>
-    <string name="Page2Message">**Telegram** entrega mensajes más\nrápido que cualquier otra aplicación.</string>
-    <string name="Page3Message">**Telegram** da almacenamiento gratuito e\nilimitado en la nube para chats y multimedia.</string>
-    <string name="Page4Message">**Telegram** mantiene tus mensajes\na salvo del ataque de hackers.</string>
-    <string name="Page5Message">**Telegram** no tiene límite de espacio\npara tus archivos multimedia y chats.</string>
-    <string name="Page6Message">**Telegram** te permite acceder a tus\nmensajes desde múltiples dispositivos.</string>
+    <string name="Page2Message">**Mechagram** entrega mensajes más\nrápido que cualquier otra aplicación.</string>
+    <string name="Page3Message">**Mechagram** da almacenamiento gratuito e\nilimitado en la nube para chats y multimedia.</string>
+    <string name="Page4Message">**Mechagram** mantiene tus mensajes\na salvo del ataque de hackers.</string>
+    <string name="Page5Message">**Mechagram** no tiene límite de espacio\npara tus archivos multimedia y chats.</string>
+    <string name="Page6Message">**Mechagram** te permite acceder a tus\nmensajes desde múltiples dispositivos.</string>
     <string name="StartMessaging">Empezar a chatear</string>
     <!--contacts shortcuts-->
     <string name="ContactShortcutMessage">Mensaje al %1$s</string>
