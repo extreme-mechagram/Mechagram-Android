@@ -213,7 +213,14 @@ public class SelectorUserCell extends BaseCell implements Theme.Colorable {
         if (checkBox != null) {
             checkBox.setAlpha(1f);
         }
-        titleTextView.setRightDrawable(statusBadgeComponent.updateDrawable(user, badgeColor = Theme.getColor(Theme.key_chats_verifiedBackground), false));
+        if (user != null && (user.scam || user.fake)) {
+            // Gift transfer picker: show SCAM/FAKE so nobody sends an NFT to a marked account.
+            final org.telegram.ui.Components.ScamDrawable scam = new org.telegram.ui.Components.ScamDrawable(11, user.scam ? 0 : 1);
+            scam.setColor(Theme.getColor(Theme.key_text_RedRegular, resourcesProvider));
+            titleTextView.setRightDrawable(scam);
+        } else {
+            titleTextView.setRightDrawable(statusBadgeComponent.updateDrawable(user, badgeColor = Theme.getColor(Theme.key_chats_verifiedBackground), false));
+        }
     }
 
     private int badgeColor;

@@ -11682,6 +11682,7 @@
     <string name="WalletMechagramGifts">Mechagram Gifts</string>
     <string name="MechagramDeleteAccountNow">Delete account</string>
     <string name="MechagramOfferScamWarning">⚠️ **%1$s** is marked as SCAM. This person may be a scammer — check carefully before selling.</string>
+    <string name="MechagramTransferScamWarning">⚠️ **%1$s** is marked as SCAM. This person may be a scammer — a transferred gift cannot be returned.</string>
     <string name="MechagramCardChangeView">Change look</string>
     <string name="MechagramCardBgUploading">Uploading the card background…</string>
     <string name="MechagramCardBgDone">Card background updated</string>

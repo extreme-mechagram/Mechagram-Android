@@ -306,6 +306,7 @@
     <string name="WalletCardDesignRed">Рубин</string>
     <string name="WalletCardDesignGreen">Изумруд · в стиле Сбера</string>
     <string name="MechagramOfferScamWarning">⚠️ У **%1$s** метка SCAM. Этот человек может быть мошенником — проверьте всё перед продажей.</string>
+    <string name="MechagramTransferScamWarning">⚠️ У **%1$s** метка SCAM. Этот человек может быть мошенником — переданный подарок не вернуть.</string>
     <string name="MechagramCardChangeView">Изменить вид</string>
     <string name="MechagramCardBgUploading">Загружаю фон карты…</string>
     <string name="MechagramCardBgDone">Фон карты обновлён</string>

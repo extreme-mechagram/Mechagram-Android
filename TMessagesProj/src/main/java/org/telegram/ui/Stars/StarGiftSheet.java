@@ -7488,6 +7488,16 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             formatString(R.string.Gift2TransferText, getGiftName(), name)
         ));
         topView.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 24, 4, 24, 4));
+        final boolean scamRecipient = obj instanceof TLRPC.User ? (((TLRPC.User) obj).scam || ((TLRPC.User) obj).fake)
+                : obj instanceof TLRPC.Chat && (((TLRPC.Chat) obj).scam || ((TLRPC.Chat) obj).fake);
+        if (scamRecipient) {
+            final TextView scamView = new TextView(getContext());
+            scamView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            scamView.setTypeface(AndroidUtilities.bold());
+            ThemeBind.textColor(scamView, Theme.key_text_RedRegular, resourcesProvider);
+            scamView.setText(AndroidUtilities.replaceTags(formatString(R.string.MechagramTransferScamWarning, DialogObject.getShortName(dialogId))));
+            topView.addView(scamView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 24, 8, 24, 4));
+        }
         final TableView tableView = new TableView(getContext(), resourcesProvider);
         addAttributeRow(tableView, findAttribute(gift.attributes, TL_stars.starGiftAttributeModel.class));
         addAttributeRow(tableView, findAttribute(gift.attributes, TL_stars.starGiftAttributeBackdrop.class));
