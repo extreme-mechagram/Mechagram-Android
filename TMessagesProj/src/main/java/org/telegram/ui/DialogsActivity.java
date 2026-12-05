@@ -503,6 +503,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ViewPage[] viewPages;
     private ActionBarMenuItem passcodeItem;
     private ActionBarMenuItem shieldItem;
+    private MechagramShield.BadgeDrawable shieldBadge;
+    private long shieldCountLoadedAt;
     private static final int shield_moderation = 48;
     private ActionBarMenuItem downloadsItem;
     private DownloadProgressIcon downloadProgressIcon;
@@ -3201,7 +3203,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             downloadsItem.setVisibility(View.GONE);
 
             // Mechagram Shield: moderators open the reports panel from here.
-            shieldItem = menu.addItem(shield_moderation, R.drawable.outline_shield_plain_24);
+            shieldBadge = new MechagramShield.BadgeDrawable(context.getResources().getDrawable(R.drawable.outline_shield_plain_24).mutate());
+            shieldItem = menu.addItem(shield_moderation, shieldBadge);
             shieldItem.setContentDescription("Модерация");
             updateShieldItem();
 
@@ -6952,7 +6955,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void updateShieldItem() {
         if (shieldItem != null) {
-            shieldItem.setVisibility(getMessagesController().shieldModerator ? View.VISIBLE : View.GONE);
+            boolean moderator = getMessagesController().shieldModerator;
+            shieldItem.setVisibility(moderator ? View.VISIBLE : View.GONE);
+            // New reports show as a counter on the shield: the bot sends nothing.
+            if (moderator && shieldBadge != null && System.currentTimeMillis() - shieldCountLoadedAt > 30_000) {
+                shieldCountLoadedAt = System.currentTimeMillis();
+                MechagramShield.loadNewCount(currentAccount, n -> {
+                    if (shieldBadge != null) {
+                        shieldBadge.setCount(Math.max(0, n));
+                    }
+                });
+            }
         }
     }
 
