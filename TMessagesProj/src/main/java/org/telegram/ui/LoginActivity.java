@@ -1187,10 +1187,22 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             return;
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        if (isMechagramBanError(text)) {
+            // Mechagram: a banned number is told in words, not as "Error occurred. PHONE_NUMBER_BANNED".
+            title = MECHAGRAM_BANNED_TITLE;
+            text = MECHAGRAM_BANNED_TEXT;
+        }
         builder.setTitle(title);
         builder.setMessage(text);
         builder.setPositiveButton(getString("OK", R.string.OK), null);
         showDialog(builder.create());
+    }
+
+    private static final String MECHAGRAM_BANNED_TITLE = "Номер заблокирован";
+    private static final String MECHAGRAM_BANNED_TEXT = "Этот номер заблокирован в Mechagram за нарушение правил. Войти с него нельзя.\n\nЕсли вы считаете, что это ошибка, напишите модераторам.";
+
+    private static boolean isMechagramBanError(String text) {
+        return text != null && (text.contains("PHONE_NUMBER_BANNED") || text.contains("USER_DEACTIVATED_BAN"));
     }
 
     private void onFieldError(View view, boolean allowErrorSelection) {
@@ -1255,8 +1267,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(fragment.getParentActivity());
         if (banned) {
-            builder.setTitle(getString(R.string.RestorePasswordNoEmailTitle));
-            builder.setMessage(getString("BannedPhoneNumber", R.string.BannedPhoneNumber));
+            // Mechagram: our own wording, and no "Help" mail to Telegram's support.
+            builder.setTitle(MECHAGRAM_BANNED_TITLE);
+            builder.setMessage(MECHAGRAM_BANNED_TEXT);
+            builder.setPositiveButton(getString(R.string.OK), null);
+            fragment.showDialog(builder.create());
+            return;
         } else {
             if (inputData != null && inputData.patterns != null && !inputData.patterns.isEmpty() && inputData.country != null) {
                 int patternLength = Integer.MAX_VALUE;
