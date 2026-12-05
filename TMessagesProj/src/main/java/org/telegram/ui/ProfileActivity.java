@@ -595,6 +595,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int view_discussion = 22;
     private final static int delete_topic = 23;
     private final static int report = 24;
+    private final static int mechagram_report = 4901;
 
     private final static int edit_info = 30;
     private final static int logout = 31;
@@ -2657,6 +2658,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (button != null) {
                         ThemeBind.textColor(button, Theme.key_text_RedBold);
                     }
+                } else if (id == mechagram_report) {
+                    MechagramShield.openReport(ProfileActivity.this, userId);
                 } else if (id == report) {
                     ReportBottomSheet.openChat(ProfileActivity.this, getDialogId());
                 } else if (id == edit_channel) {
@@ -12405,6 +12408,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     otherItem.addSubItem(block_contact, !userBlocked ? R.drawable.msg_block : R.drawable.msg_block, !userBlocked ? LocaleController.getString(R.string.BlockContact) : LocaleController.getString(R.string.Unblock));
                     otherItem.addSubItem(edit_contact, R.drawable.msg_edit, LocaleController.getString(R.string.EditContact));
                     otherItem.addSubItem(delete_contact, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteContact));
+                }
+                if (!isBot && !UserObject.isDeleted(user) && !MessagesController.isSupportUser(user) && userId != 777000) {
+                    otherItem.addSubItem(mechagram_report, R.drawable.msg_report, "Пожаловаться").setColorKeys(Theme.key_text_RedRegular, Theme.key_text_RedRegular);
                 }
                 if (!UserObject.isDeleted(user) && !isBot && currentEncryptedChat == null && !userBlocked && userId != 333000 && userId != 777000 && userId != 42777) {
                     if (!BuildVars.IS_BILLING_UNAVAILABLE && !user.self && !user.bot && !MessagesController.isSupportUser(user) && !getMessagesController().premiumPurchaseBlocked()) {

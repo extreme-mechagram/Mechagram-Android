@@ -502,6 +502,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ValueAnimator contactsAlphaAnimator;
     private ViewPage[] viewPages;
     private ActionBarMenuItem passcodeItem;
+    private ActionBarMenuItem shieldItem;
+    private static final int shield_moderation = 48;
     private ActionBarMenuItem downloadsItem;
     private DownloadProgressIcon downloadProgressIcon;
     private boolean downloadsItemVisible;
@@ -3198,6 +3200,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             downloadsItem.setContentDescription(getString(R.string.DownloadsTabs));
             downloadsItem.setVisibility(View.GONE);
 
+            // Mechagram Shield: moderators open the reports panel from here.
+            shieldItem = menu.addItem(shield_moderation, R.drawable.outline_shield_plain_24);
+            shieldItem.setContentDescription("Модерация");
+            updateShieldItem();
+
             updateProxyButton(false, false);
         }
 
@@ -3835,6 +3842,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 } else if (id == 3) {
                     showSearch(true, true, true);
                     fragmentSearchFieldWatcher.toggleSearch(true);
+                } else if (id == shield_moderation) {
+                    MechagramShield.openPanel(DialogsActivity.this);
                 } else if (id == 11) {
                     openAccountSelector(switchItem);
                 } else if (id == add_to_folder) {
@@ -6941,9 +6950,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private void updateShieldItem() {
+        if (shieldItem != null) {
+            shieldItem.setVisibility(getMessagesController().shieldModerator ? View.VISIBLE : View.GONE);
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        updateShieldItem();
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }
@@ -10799,6 +10815,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             updateDialogsHint();
         } else if (id == NotificationCenter.appConfigUpdated) {
             updateDialogsHint();
+            updateShieldItem();
         } else if (id == NotificationCenter.activeAuctionsUpdated) {
             updateDialogsHint();
         }

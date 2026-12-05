@@ -709,6 +709,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public int starsPaidMessageCommissionPermille;
     public int stargiftsPinnedToTopLimit;
     public boolean starsPaidMessagesAvailable;
+    public boolean shieldModerator;
     public long freezeSinceDate;
     public long freezeUntilDate;
     public String freezeAppealUrl;
@@ -1731,6 +1732,7 @@ public class MessagesController extends BaseController implements NotificationCe
         starsPaidMessageCommissionPermille = mainPreferences.getInt("starsPaidMessageCommissionPermille", 850);
         stargiftsPinnedToTopLimit = mainPreferences.getInt("stargiftsPinnedToTopLimit", 6);
         starsPaidMessagesAvailable = mainPreferences.getBoolean("starsPaidMessagesAvailable", true);
+        shieldModerator = mainPreferences.getBoolean("mechagramShieldModerator", false);
         freezeSinceDate = mainPreferences.getLong("freezeSinceDate", 0L);
         freezeUntilDate = mainPreferences.getLong("freezeUntilDate", 0L);
         conferenceCallSizeLimit = mainPreferences.getInt("conferenceCallSizeLimit", isTest ? 5 : 100);
@@ -2639,6 +2641,7 @@ public class MessagesController extends BaseController implements NotificationCe
         int transcribeAudioTrialWeeklyNumber = 0;
         int transcribeAudioTrialCooldownUntil = 0;
         boolean downloadImprovementKillswitch = false;
+        boolean shieldModerator = false;
 
         changed = config.apply(editor, object);
 
@@ -4767,6 +4770,10 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                     break;
                 }
+                case "mechagram_shield_moderator": {
+                    shieldModerator = value.value instanceof TLRPC.TL_jsonBool && ((TLRPC.TL_jsonBool) value.value).value;
+                    break;
+                }
                 case "freeze_since_date": {
                     if (value.value instanceof TLRPC.TL_jsonNumber) {
                         TLRPC.TL_jsonNumber num = (TLRPC.TL_jsonNumber) value.value;
@@ -4990,6 +4997,11 @@ public class MessagesController extends BaseController implements NotificationCe
                 transcribeAudioTrialCurrentNumber = transcribeAudioTrialWeeklyNumber;
                 editor.putInt("transcribeAudioTrialCurrentNumber", transcribeAudioTrialCurrentNumber);
             }
+            changed = true;
+        }
+        if (shieldModerator != this.shieldModerator) {
+            this.shieldModerator = shieldModerator;
+            editor.putBoolean("mechagramShieldModerator", shieldModerator);
             changed = true;
         }
         // Publish once after parsing, including the default when the key is absent.
@@ -5551,6 +5563,7 @@ public class MessagesController extends BaseController implements NotificationCe
         starsLocked = true;
         factcheckLengthLimit = 1024;
         videoIgnoreAltDocuments = false;
+        shieldModerator = false;
         freezeSinceDate = 0L;
         freezeUntilDate = 0L;
         freezeAppealUrl = "t.me/spambot";
@@ -5566,6 +5579,7 @@ public class MessagesController extends BaseController implements NotificationCe
             .remove("canEditFactcheck")
             .remove("factcheckLengthLimit")
             .remove("videoIgnoreAltDocuments")
+            .remove("mechagramShieldModerator")
             .remove("freezeSinceDate")
             .remove("freezeUntilDate")
             .remove("freezeAppealUrl")
