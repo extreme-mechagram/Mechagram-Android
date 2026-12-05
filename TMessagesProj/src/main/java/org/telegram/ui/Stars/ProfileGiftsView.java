@@ -145,9 +145,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         super.onDetachedFromWindow();
 
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
-        if (dragGift != null) {
-            endDrag();
-        }
 
         for (Gift gift : gifts) {
             gift.emojiDrawable.removeView(this);
@@ -211,10 +208,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
         public final RectF bounds = new RectF();
         public final ButtonBounce bounce = new ButtonBounce(ProfileGiftsView.this);
-        // Where the bubble rests in the header (view coordinates, last frame),
-        // and its scale there; a dragged bubble springs back to it.
-        float homeX, homeY, homeScale = 1f, homeAlpha = 1f;
-        final float bobPhase = (float) (Math.random() * Math.PI * 2);
 
         public void copy(Gift b) {
             gradient = b.gradient;
@@ -240,95 +233,20 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             canvas.rotate(rotate);
             final float scale = ascale * bounce.getScale(0.1f);
             canvas.scale(scale, scale);
-            // Soap bubble: the gift's colour glow is replaced by the milky bubble.
-            drawBubble(canvas, alpha, bobPhase);
             particles.process();
-            particles.draw(canvas, 0xFFFFFFFF, alpha * 0.8f);
+            particles.draw(canvas, color, alpha);
+            if (gradientPaint != null) {
+                gradientPaint.setAlpha((int) (0xFF * alpha * gradientAlpha));
+                canvas.drawRect(-gsz / 2.0f, -gsz / 2.0f, gsz / 2.0f, gsz / 2.0f, gradientPaint);
+            }
             if (emojiDrawable != null) {
-                final int sz = dp(26);
+                final int sz = dp(24);
                 emojiDrawable.setBounds(-sz / 2, -sz / 2, sz / 2, sz / 2);
                 emojiDrawable.setAlpha((int) (0xFF * alpha));
                 emojiDrawable.draw(canvas);
             }
             canvas.restore();
         }
-    }
-
-    // Mechagram: each pinned gift floats in a glass bubble, and the avatar gets
-    // a soft light rim, like the profile header of the current Telegram apps.
-    private static final float BUBBLE_RADIUS = 22.5f;
-    private final Paint bubbleFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubbleRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubbleShinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubbleShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint avatarRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint avatarGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF shineRect = new RectF();
-    private boolean bubblePaintsReady;
-
-    private void ensureBubblePaints() {
-        if (bubblePaintsReady) return;
-        bubblePaintsReady = true;
-        final float r = dp(BUBBLE_RADIUS);
-        // Milky soap bubble: almost clear in the middle, glowing white towards the
-        // edge, with a soft halo outside — no hard rim, no dark shadow.
-        bubbleFillPaint.setShader(new RadialGradient(0, 0, r,
-                new int[]{0x14FFFFFF, 0x1FFFFFFF, 0x52FFFFFF, 0xB8FFFFFF, 0x80FFFFFF},
-                new float[]{0f, 0.5f, 0.78f, 0.95f, 1f}, Shader.TileMode.CLAMP));
-        bubbleShadowPaint.setShader(new RadialGradient(0, 0, r * 1.22f,
-                new int[]{0x00FFFFFF, 0x33FFFFFF, 0x00FFFFFF},
-                new float[]{0.74f, 0.83f, 1f}, Shader.TileMode.CLAMP));
-        bubbleRimPaint.setShader(new RadialGradient(r * 0.15f, r * 0.35f, r * 0.9f,
-                new int[]{0x24000000, 0x00000000}, null, Shader.TileMode.CLAMP));
-        bubbleShinePaint.setShader(new RadialGradient(0, 0, dp(9),
-                new int[]{0x99FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
-        avatarRimPaint.setStyle(Paint.Style.STROKE);
-        avatarRimPaint.setStrokeWidth(dpf2(2.4f));
-        avatarGlowPaint.setStyle(Paint.Style.STROKE);
-    }
-
-    private void drawBubble(Canvas canvas, float alpha, float phase) {
-        ensureBubblePaints();
-        final float r = dp(BUBBLE_RADIUS);
-        final int a = (int) (0xFF * alpha);
-        // The bubble's skin wobbles slowly, like a real soap bubble.
-        final double t = android.os.SystemClock.uptimeMillis() / 1000.0;
-        final float wobbleX = 1f + 0.045f * (float) Math.sin(t * 2.3 + phase);
-        final float wobbleY = 1f + 0.045f * (float) Math.cos(t * 1.9 + phase * 1.3);
-        canvas.save();
-        canvas.rotate((float) Math.toDegrees(phase));
-        canvas.scale(wobbleX, wobbleY);
-        canvas.rotate(-(float) Math.toDegrees(phase));
-        bubbleShadowPaint.setAlpha(a);
-        canvas.drawCircle(0, 0, r * 1.22f, bubbleShadowPaint);
-        bubbleFillPaint.setAlpha(a);
-        canvas.drawCircle(0, 0, r, bubbleFillPaint);
-        // A faint shade at the lower side gives the bubble volume.
-        bubbleRimPaint.setAlpha(a);
-        canvas.drawCircle(0, 0, r * 0.92f, bubbleRimPaint);
-        // Soft highlight, upper left.
-        canvas.save();
-        canvas.translate(-r * 0.4f, -r * 0.45f);
-        canvas.rotate(-35);
-        canvas.scale(1f, 0.55f);
-        bubbleShinePaint.setAlpha(a);
-        canvas.drawCircle(0, 0, dp(8), bubbleShinePaint);
-        canvas.restore();
-        canvas.restore();
-    }
-
-    private void drawAvatarRim(Canvas canvas, float cx, float cy, float radius, float alpha) {
-        if (alpha <= 0f || radius <= 0f) return;
-        ensureBubblePaints();
-        avatarRimPaint.setShader(new android.graphics.LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius,
-                new int[]{0xFFFFFFFF, 0x59FFFFFF, 0xE6FFFFFF}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-        avatarRimPaint.setAlpha((int) (0xFF * alpha));
-        canvas.drawCircle(cx, cy, radius - dpf2(1.2f), avatarRimPaint);
-        avatarGlowPaint.setStrokeWidth(dp(6));
-        avatarGlowPaint.setShader(new RadialGradient(cx, cy, radius + dp(6),
-                new int[]{0x00FFFFFF, 0x40FFFFFF, 0x00FFFFFF}, new float[]{0.86f, 0.93f, 1f}, Shader.TileMode.CLAMP));
-        avatarGlowPaint.setAlpha((int) (0xFF * alpha));
-        canvas.drawCircle(cx, cy, radius + dp(2), avatarGlowPaint);
     }
 
     private StarsController.GiftsList list;
@@ -481,11 +399,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         float expandScale = expandY / maxExpandY;
         float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
 
-        if (dialogId >= 0) {
-            drawAvatarRim(canvas, realCX, realCY, Math.min(realW, realH) / 2f,
-                    collapseProgress * (1.0f - expandProgress) * (1.0f - actionBarProgress) * closedAlpha);
-        }
-
         for (int i = 0; i < gifts.size(); ++i) {
             final Gift gift = gifts.get(i);
             final float enter = gift.animatedFloat.set(1.0f);
@@ -547,22 +460,11 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 gy = AndroidUtilities.lerp(realCY, gy, giftCollapseYInterpolator.getInterpolation(collapse));
                 scale = AndroidUtilities.lerp(scale / 2f, scale, collapse);
             }
-            // Bubbles float gently up and down.
-            gy += (float) Math.sin(bobTime / 1000.0 * 1.6 + gift.bobPhase) * dp(2.5f) * collapse;
 
-            gift.homeX = gx;
-            gift.homeY = gy;
-            gift.homeScale = scale;
-            gift.homeAlpha = alpha;
-            if (gift == dragGift) {
-                continue; // drawn above everything by the drag overlay
-            }
             gift.draw(canvas, gx, gy, scale, 0, alpha, 1f);
         }
 
         canvas.restore();
-        bobTime = android.os.SystemClock.uptimeMillis();
-        invalidate();
     }
 
     public Gift getGiftUnder(float x, float y) {
@@ -574,169 +476,34 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     }
 
     private Gift pressedGift;
-    private long bobTime = android.os.SystemClock.uptimeMillis();
-
-    // ---- Mechagram: drag a gift bubble anywhere on the screen ----
-    // A pressed bubble can be pulled out of the header: it grows, stretches
-    // along the movement like jelly and follows the finger over the whole
-    // window (drawn in the root view's overlay); released, it springs home.
-    private Gift dragGift;
-    private boolean dragging, returning;
-    private float downX, downY;
-    private float dragX, dragY;          // bubble centre, root-view coordinates
-    private float velX, velY;            // px per second
-    private float dragGrow;              // 0 at rest .. 1 fully grown
-    private long lastMoveTime, lastFrameTime;
-    private View overlayHost;
-    private final int[] tmpLoc = new int[2];
-    private final int[] tmpLoc2 = new int[2];
-    private static final float DRAG_GROW_SCALE = 2.3f;
-
-    private final android.graphics.drawable.Drawable dragDrawable = new android.graphics.drawable.Drawable() {
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            drawDraggedGift(canvas);
-        }
-        @Override public void setAlpha(int alpha) {}
-        @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) {}
-        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-    };
-
-    private void viewOffsetInHost(float[] out) {
-        getLocationInWindow(tmpLoc);
-        overlayHost.getLocationInWindow(tmpLoc2);
-        out[0] = tmpLoc[0] - tmpLoc2[0];
-        out[1] = tmpLoc[1] - tmpLoc2[1];
-    }
-
-    private final float[] offset = new float[2];
-
-    private void startDrag(Gift gift) {
-        overlayHost = getRootView();
-        if (overlayHost == null) return;
-        dragGift = gift;
-        dragging = true;
-        returning = false;
-        viewOffsetInHost(offset);
-        dragX = gift.homeX + offset[0];
-        dragY = gift.homeY + offset[1];
-        velX = velY = 0;
-        lastFrameTime = android.os.SystemClock.uptimeMillis();
-        dragDrawable.setBounds(0, 0, overlayHost.getWidth(), overlayHost.getHeight());
-        overlayHost.getOverlay().add(dragDrawable);
-        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-        try {
-            performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
-        } catch (Exception ignore) {}
-        overlayHost.postInvalidateOnAnimation();
-    }
-
-    private void endDrag() {
-        if (overlayHost != null) {
-            overlayHost.getOverlay().remove(dragDrawable);
-            overlayHost.postInvalidateOnAnimation();
-        }
-        dragGift = null;
-        dragging = false;
-        returning = false;
-        dragGrow = 0;
-        invalidate();
-    }
-
-    private void drawDraggedGift(Canvas canvas) {
-        final Gift gift = dragGift;
-        if (gift == null || overlayHost == null) return;
-        final long now = android.os.SystemClock.uptimeMillis();
-        final float dt = Math.min(0.032f, Math.max(0.001f, (now - lastFrameTime) / 1000f));
-        lastFrameTime = now;
-
-        // Grow while held, shrink back while returning.
-        dragGrow += ((returning ? 0f : 1f) - dragGrow) * Math.min(1f, dt * 12f);
-
-        if (returning) {
-            viewOffsetInHost(offset);
-            final float tx = gift.homeX + offset[0], ty = gift.homeY + offset[1];
-            // Damped spring towards home.
-            final float k = 180f, c = 18f;
-            velX += (-(dragX - tx) * k - velX * c) * dt;
-            velY += (-(dragY - ty) * k - velY * c) * dt;
-            dragX += velX * dt;
-            dragY += velY * dt;
-            if (Math.abs(dragX - tx) < 0.5f && Math.abs(dragY - ty) < 0.5f
-                    && Math.abs(velX) < 20 && Math.abs(velY) < 20 && dragGrow < 0.02f) {
-                endDrag();
-                return;
-            }
-        } else {
-            // Velocity fades when the finger rests, so the jelly settles.
-            final float fade = (float) Math.exp(-dt * 8f);
-            velX *= fade;
-            velY *= fade;
-        }
-
-        final float speed = (float) Math.hypot(velX, velY);
-        final float stretch = Math.min(0.38f, speed / 4500f);
-        final float angle = (float) Math.toDegrees(Math.atan2(velY, velX));
-        final float scale = gift.homeScale * (1f + (DRAG_GROW_SCALE - 1f) * dragGrow);
-
-        canvas.save();
-        canvas.translate(dragX, dragY);
-        canvas.rotate(angle);
-        canvas.scale(1f + stretch, 1f - stretch * 0.55f);
-        canvas.rotate(-angle);
-        gift.draw(canvas, 0, 0, scale, 0, Math.max(gift.homeAlpha, 0.95f), 1f);
-        canvas.restore();
-        overlayHost.postInvalidateOnAnimation();
-    }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (!active) return false;
-        final int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN) {
-            if (dragGift != null) return false; // previous bubble still returning
-            pressedGift = getGiftUnder(event.getX(), event.getY());
+        final Gift hit = getGiftUnder(event.getX(), event.getY());
+        if (event.getAction() == MotionEvent.ACTION_DOWN) {
+            pressedGift = hit;
             if (pressedGift != null) {
                 pressedGift.bounce.setPressed(true);
-                downX = event.getX();
-                downY = event.getY();
-                lastMoveTime = event.getEventTime();
-                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             }
-        } else if (action == MotionEvent.ACTION_MOVE) {
-            if (pressedGift != null && !dragging) {
-                final float slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
-                if (Math.hypot(event.getX() - downX, event.getY() - downY) > slop) {
-                    pressedGift.bounce.setPressed(false);
-                    startDrag(pressedGift);
-                }
-            }
-            if (dragging && overlayHost != null) {
-                viewOffsetInHost(offset);
-                final float nx = event.getX() + offset[0], ny = event.getY() + offset[1];
-                final float dt = Math.max(0.008f, (event.getEventTime() - lastMoveTime) / 1000f);
-                lastMoveTime = event.getEventTime();
-                // Smoothed velocity drives the stretch.
-                velX = velX * 0.6f + (nx - dragX) / dt * 0.4f;
-                velY = velY * 0.6f + (ny - dragY) / dt * 0.4f;
-                dragX = nx;
-                dragY = ny;
-                overlayHost.postInvalidateOnAnimation();
-            }
-        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            if (dragging) {
-                returning = true;
-                if (overlayHost != null) overlayHost.postInvalidateOnAnimation();
-            } else if (pressedGift != null) {
-                if (action == MotionEvent.ACTION_UP) {
-                    onGiftClick(pressedGift);
-                }
+        } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
+            if (pressedGift != hit && pressedGift != null) {
                 pressedGift.bounce.setPressed(false);
+                pressedGift = null;
             }
-            pressedGift = null;
-            return true;
+        } else if (event.getAction() == MotionEvent.ACTION_UP) {
+            if (pressedGift != null) {
+                onGiftClick(pressedGift);
+                pressedGift.bounce.setPressed(false);
+                pressedGift = null;
+            }
+        } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
+            if (pressedGift != null) {
+                pressedGift.bounce.setPressed(false);
+                pressedGift = null;
+            }
         }
-        return pressedGift != null || dragging;
+        return pressedGift != null;
     }
 
     public void onGiftClick(Gift gift) {
