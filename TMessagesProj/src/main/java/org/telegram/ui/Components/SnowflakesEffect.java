@@ -142,6 +142,8 @@ public class SnowflakesEffect {
             this.color = color;
             particlePaint.setColor(color);
             particleThinPaint.setColor(color);
+            // The flake bitmap is white; tint it so a forced color reaches the per-flake path too.
+            bitmapPaint.setColorFilter(forcedColor != 0 ? new android.graphics.PorterDuffColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN) : null);
         }
     }
 
@@ -185,13 +187,21 @@ public class SnowflakesEffect {
         ignoreLiteMode = ignore;
     }
 
+    // Mechagram: on some GPUs the batched drawVertices path smears every flake into a
+    // long streak across the whole screen. The full-screen overlay draws flake by flake.
+    private boolean batchDisabled;
+
+    public void disableBatchDraw() {
+        batchDisabled = true;
+    }
+
     public void onDraw(View parent, Canvas canvas) {
         if (parent == null || canvas == null || !ignoreLiteMode && !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
             return;
         }
         updateColors(); // cheap (cached), follows theme switches: owners never call it
 
-        if (batchParticlesBuffer != null) {
+        if (batchParticlesBuffer != null && !batchDisabled) {
             final int count = Math.min(maxCount, particles.size());
             final int texSize = dp(TEXTURE_SIZE_DP);
 

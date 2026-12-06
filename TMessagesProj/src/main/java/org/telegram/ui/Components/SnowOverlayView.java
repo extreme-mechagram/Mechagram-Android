@@ -65,6 +65,7 @@ public class SnowOverlayView extends View {
         if (effect == null || isDark != dark) {
             effect = new SnowflakesEffect(1, flakesForDevice());
             effect.setIgnoreLiteMode(true);
+            effect.disableBatchDraw();
             effect.setFrameRateLimited(FRAME_MS + 17, 4);
             dark = isDark;
             // White flakes are invisible on light themes; use a soft blue-grey there.
