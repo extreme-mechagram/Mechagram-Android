@@ -2847,7 +2847,6 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         private final Theme.ResourcesProvider resourcesProvider;
         public final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         public final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private final Path clipPath = new Path();
         private final boolean withShadow;
@@ -2993,15 +2992,6 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                 }
             } else {
                 canvas.drawRoundRect(rect, r, r, paint);
-            }
-            if (backdrop != null) {
-                // Mechagram: a soft rim in the backdrop's own lighter tone, as the iOS app outlines gift tiles.
-                rimPaint.setStyle(Paint.Style.STROKE);
-                rimPaint.setStrokeWidth(dpf2(1.6f));
-                rimPaint.setColor(Theme.multAlpha(Theme.adaptHSV(backdrop.edge_color | 0xFF000000, -0.05f, +0.16f), 0.85f));
-                AndroidUtilities.rectTmp.set(rect);
-                AndroidUtilities.rectTmp.inset(dpf2(0.8f), dpf2(0.8f));
-                canvas.drawRoundRect(AndroidUtilities.rectTmp, r - dpf2(0.8f), r - dpf2(0.8f), rimPaint);
             }
 
             final boolean clip = strokeColors != null || backdrop != null && !pattern.isEmpty();
