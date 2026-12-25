@@ -22,6 +22,7 @@ import android.content.pm.ConfigurationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
+import android.text.Layout;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
@@ -76,6 +77,7 @@ import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MechagramPlus;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -440,8 +442,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         cameraButton.setPivotX(0);
         cameraButton.setPivotY(0);
         contentView.addView(cameraButton, contentView.indexOfChild(avatarGooey) + 1, LayoutHelper.createFrame(34, 34, Gravity.LEFT | Gravity.TOP));
+        final MechagramPlus.FrameView plusFrameView = new MechagramPlus.FrameView(context, avatarView, dp(90));
+        plusFrameView.setUserId(getUserConfig().getClientUserId());
+        contentView.addView(plusFrameView, contentView.indexOfChild(avatarGooey) + 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
-        titleView = new TextView(context);
+        titleView = new TextView(context) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                final Layout layout = getLayout();
+                final boolean colored = layout != null && layout.getLineCount() > 0 && MechagramPlus.beginName(getPaint(),
+                    getUserConfig().getClientUserId(), layout.getLineLeft(0), layout.getLineWidth(0), this);
+                super.onDraw(canvas);
+                if (colored) {
+                    MechagramPlus.endName(getPaint());
+                }
+            }
+        };
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
         titleView.setTypeface(AndroidUtilities.bold());
         titleView.setGravity(Gravity.CENTER);
@@ -527,7 +543,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
-        titleView.setText(UserObject.getUserName(user));
+        titleView.setText(MechagramPlus.has(user) ? MechagramPlus.withBadge(UserObject.getUserName(user)) : UserObject.getUserName(user));
         final StringBuilder sb = new StringBuilder();
         if (user != null) {
             sb.append(PhoneFormat.getInstance().format("+" + user.phone));
@@ -812,6 +828,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        items.add(SettingCell.Factory.of(4901, 0xFF8A2BE2, 0xFFFF6EC7, R.drawable.settings_premium, "Mechagram Premium"));
+        items.add(SettingCell.Factory.of(4902, 0xFF2FB7C9, 0xFF1C8FB8, R.drawable.settings_gift, "Mechagram Market"));
+        items.add(SettingCell.Factory.of(4903, 0xFF55CA47, 0xFF27B434, R.drawable.settings_stars, "Задания"));
+        items.add(UItem.asShadow(null));
+
         if (!getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
@@ -945,6 +966,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new LanguageSelectActivity());
                 break;
 
+            case 4901:
+                presentSettingFragment(new MechagramPlusActivity());
+                break;
+            case 4902:
+                presentSettingFragment(MechagramUi.market(this));
+                break;
+            case 4903:
+                presentSettingFragment(new MechagramQuestsActivity());
+                break;
             case 11:
                 presentSettingFragment(new PremiumPreviewFragment("settings"));
                 break;

@@ -31,6 +31,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.MechagramPlus;
 import org.telegram.messenger.SecureDocument;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLObject;
@@ -354,6 +355,23 @@ public class BackupImageView extends View {
         imageReceiver.draw(canvas);
         if (blurAllowed) {
             blurImageReceiver.draw(canvas);
+        }
+        drawPlusFrame(canvas);
+    }
+
+    private long plusUserId;
+
+    /** Draws the Mechagram Premium frame of this user around; the parent must not clip its children. */
+    public void setPlusUser(long userId) {
+        if (plusUserId != userId) {
+            plusUserId = userId;
+            invalidate();
+        }
+    }
+
+    protected void drawPlusFrame(Canvas canvas) {
+        if (plusUserId != 0) {
+            MechagramPlus.drawFrame(canvas, plusUserId, getWidth() / 2f, getHeight() / 2f, getWidth(), 1f, this);
         }
     }
 

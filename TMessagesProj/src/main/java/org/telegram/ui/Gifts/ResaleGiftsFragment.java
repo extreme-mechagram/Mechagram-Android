@@ -366,10 +366,14 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         });
 
         modelButton = new Filter(context, resourceProvider, true);
-        modelButton.setValue(getString(R.string.Gift2AttributeModel));
-        addFilterPill(modelButton, false);
+        modelButton.setValue(gift_id == 0 ? "Коллекция" : getString(R.string.Gift2AttributeModel));
+        addFilterPill(modelButton, gift_id == 0);
         modelButton.setOnClickListener(v -> {
             if (!filtersShown) return;
+            if (gift_id == 0) {
+                openCollections();
+                return;
+            }
             if (list.modelAttributes.isEmpty()) return;
             final ItemOptions ie = ItemOptions.makeOptions(this, modelButton, false, true)
                 .setDrawScrim(false)
@@ -480,7 +484,7 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
 
         backdropButton = new Filter(context, resourceProvider, true);
         backdropButton.setValue(getString(R.string.Gift2AttributeBackdrop));
-        addFilterPill(backdropButton, false);
+        if (gift_id != 0) addFilterPill(backdropButton, false);
         backdropButton.setOnClickListener(v -> {
             if (!filtersShown) return;
             if (list.backdropAttributes.isEmpty()) return;
@@ -593,7 +597,7 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
 
         patternButton = new Filter(context, resourceProvider, true);
         patternButton.setValue(getString(R.string.Gift2AttributeSymbol));
-        addFilterPill(patternButton, true);
+        if (gift_id != 0) addFilterPill(patternButton, true);
         patternButton.setOnClickListener(v -> {
             if (!filtersShown) return;
             if (list.patternAttributes.isEmpty()) return;
@@ -713,6 +717,33 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
     }
 
     /** A filter on a pill of glass under the header, like the header's buttons; its menu grows out of the pill. */
+    /** The market of all gifts: goes to the listings of one of them. */
+    private void openCollections() {
+        final ArrayList<TL_stars.StarGift> collections = new ArrayList<>();
+        final StarsController controller = StarsController.getInstance(currentAccount);
+        controller.loadStarGifts();
+        for (TL_stars.StarGift gift : controller.gifts) {
+            if (gift.availability_resale > 0) {
+                collections.add(gift);
+            }
+        }
+        if (getParentActivity() == null || collections.isEmpty()) {
+            return;
+        }
+        final CharSequence[] titles = new CharSequence[collections.size()];
+        for (int i = 0; i < titles.length; i++) {
+            final TL_stars.StarGift gift = collections.get(i);
+            titles[i] = (gift.title == null ? "Gift" : gift.title) + " · " + gift.availability_resale;
+        }
+        final org.telegram.ui.ActionBar.AlertDialog.Builder builder = new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity(), resourceProvider);
+        builder.setTitle("Коллекция");
+        builder.setItems(titles, (dialog, which) -> {
+            final TL_stars.StarGift gift = collections.get(which);
+            presentFragment(new ResaleGiftsFragment(dialogId, gift.title == null ? "Gift" : gift.title, gift.id, resourceProvider));
+        });
+        showDialog(builder.create());
+    }
+
     private void addFilterPill(Filter filter, boolean last) {
         final int padding = dp(Filter.GLASS_PADDING_DP);
         final FrameLayout pill = new FrameLayout(getContext());
@@ -939,7 +970,7 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         if (sortButton != null) {
             sortButton.setSorting(list.getSorting());
         }
-        if (modelButton != null) {
+        if (modelButton != null && gift_id != 0) {
             final int selectedCount = list.modelAttributes.size() - list.notSelectedModelAttributes.size();
             modelButton.setValue(selectedCount <= 0 || selectedCount == list.modelAttributes.size() ? getString(R.string.Gift2ResaleFilterModel) : formatPluralStringComma("Gift2ResaleFilterModels", selectedCount));
         }

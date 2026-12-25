@@ -47,6 +47,7 @@ import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MechagramPlus;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -433,7 +434,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             final boolean hasCommunity = communityItem != null && communityItem.getVisibility() == VISIBLE;
             if (hasTimer || hasCommunity) {
                 AndroidUtilities.rectTmp.set(child.getX(), child.getY(), child.getX() + child.getWidth(), child.getY() + child.getHeight());
-                AndroidUtilities.rectTmp.inset(-dp(3), -dp(3));
+                AndroidUtilities.rectTmp.inset(-dp(8), -dp(8));
                 canvas.saveLayer(AndroidUtilities.rectTmp, null);
                 final boolean b = super.drawChild(canvas, child, drawingTime);
                 if (hasTimer) {
@@ -944,6 +945,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (value != null) {
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
         }
+        final TLRPC.User plusUser = plusUser();
+        titleTextView.setPlusUser(plusUser != null ? plusUser.id : 0);
+        if (MechagramPlus.needsBadgeInName(plusUser)) {
+            value = MechagramPlus.withBadge(value);
+        }
         titleTextView.setText(value);
         rightDrawableIsScam = false;
         if (scam || fake) {
@@ -977,6 +983,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             }
             if (DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0) {
                 emojiStatusDrawable.set(DialogObject.getEmojiStatusDocumentId(emojiStatus), animated);
+            } else if (plusUser != null) {
+                emojiStatusDrawable.set(new MechagramPlus.BadgeDrawable(dp(20)), animated);
             } else if (premium) {
                 emojiStatusDefaultDrawable = ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_premium_liststar).mutate();
                 ThemeBind.drawableColorFilter(this, emojiStatusDefaultDrawable, Theme.key_profile_verifiedBackground, resourcesProvider, PorterDuff.Mode.MULTIPLY);
@@ -1388,7 +1396,16 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         setUserAvatar(user, false);
     }
 
+    /** Whose chat this is, if they have Mechagram Premium. */
+    private TLRPC.User plusUser() {
+        final TLRPC.User user = parentFragment != null ? parentFragment.getCurrentUser() : null;
+        return user != null && !UserObject.isUserSelf(user) && MechagramPlus.has(user) ? user : null;
+    }
+
     public void setUserAvatar(TLRPC.User user, boolean showSelf) {
+        if (avatarImageView != null) {
+            avatarImageView.setPlusUser(user != null && (showSelf || !UserObject.isUserSelf(user)) && MechagramPlus.has(user) ? user.id : 0);
+        }
         avatarDrawable.setInfo(currentAccount, user);
         if (UserObject.isReplyUser(user)) {
             avatarDrawable.setAvatarType(AvatarDrawable.AVATAR_TYPE_REPLIES);

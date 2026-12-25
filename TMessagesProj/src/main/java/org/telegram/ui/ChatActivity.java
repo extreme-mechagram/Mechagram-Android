@@ -180,6 +180,7 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagePreviewParams;
 import org.telegram.messenger.MessageSuggestionParams;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MechagramPlus;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
@@ -6434,6 +6435,9 @@ public class ChatActivity extends BaseFragment implements
                             canvas.translate(dp(24) * getSideMenuAlpha(), 0f);
                         }
                         imageReceiver.draw(canvas);
+                        if (mcell.getMessageObject() != null) {
+                            MechagramPlus.drawFrame(canvas, mcell.getMessageObject().getFromChatId(), imageReceiver.getCenterX(), imageReceiver.getCenterY(), imageReceiver.getImageWidth(), imageReceiver.getAlpha(), this);
+                        }
                         canvas.restore();
 
                         if (!replaceAnimation && child.getTranslationY() != 0) {
@@ -40653,6 +40657,10 @@ public class ChatActivity extends BaseFragment implements
             }
             if (!TextUtils.isEmpty(giftSlug)) {
                 Browser.openUrl(getContext(), "https://" + getMessagesController().linkPrefix + "/nft/" + giftSlug);
+                return;
+            }
+            if (MechagramPlus.has(user)) {
+                MechagramUi.showPlusInfo(ChatActivity.this, user);
                 return;
             }
             PremiumPreviewBottomSheet premiumPreviewBottomSheet = new PremiumPreviewBottomSheet(ChatActivity.this, currentAccount, user, themeDelegate);

@@ -78,6 +78,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MechagramPlus;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -1563,7 +1564,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                                 emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(user.emoji_status), false);
                             } else {
                                 nameLayoutEllipsizeByGradient = true;
-                                emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, false);
+                                emojiStatus.set(MechagramPlus.has(user) ? new MechagramPlus.BadgeDrawable(dp(18)) : PremiumGradient.getInstance().premiumStarDrawableMini, false);
                                 emojiStatus.setParticles(false, false);
                             }
                         }
@@ -2437,6 +2438,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 nameString = ((String) nameString).replace('\n', ' ');
             }
             CharSequence nameStringFinal = nameString;
+            final boolean plusBadgeInName = plusUserId() != 0 && MechagramPlus.needsBadgeInName(user);
+            if (plusBadgeInName) {
+                final Paint namePaint = Theme.dialogs_namePaint[paintIndex];
+                nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], Math.max(0, ellipsizeWidth - MechagramPlus.badgeInNameWidth(namePaint)), TextUtils.TruncateAt.END);
+            }
             if (nameLayoutEllipsizeByGradient) {
                 nameLayoutFits = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END).length();
                 ellipsizeWidth += dp(48);
@@ -2454,6 +2460,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (s != null) {
                     nameStringFinal = s;
                 }
+            }
+            if (plusBadgeInName) {
+                nameStringFinal = MechagramPlus.withBadge(nameStringFinal);
             }
             if (twoLinesForName) {
                 nameLayout = StaticLayoutEx.createStaticLayout(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false, TextUtils.TruncateAt.END, ellipsizeWidth, 2);
@@ -3417,7 +3426,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(user.emoji_status), animated);
                         } else {
                             nameLayoutEllipsizeByGradient = true;
-                            emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, animated);
+                            emojiStatus.set(MechagramPlus.has(user) ? new MechagramPlus.BadgeDrawable(dp(18)) : PremiumGradient.getInstance().premiumStarDrawableMini, animated);
                             emojiStatus.setParticles(false, animated);
                         }
                         dialogBotVerificationIcon = DialogObject.getBotVerificationIcon(user);
@@ -3843,6 +3852,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private int archiveFadeGradientDrawableColor;
 
     @SuppressLint("DrawAllocation")
+    /** The other side of this chat if it has Mechagram Premium, otherwise zero. */
+    private long plusUserId() {
+        return user != null && encryptedChat == null && currentDialogFolderId == 0 && user.id == currentDialogId
+            && user.id != UserConfig.getInstance(currentAccount).clientUserId && MechagramPlus.has(user) ? user.id : 0;
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (currentDialogId == 0 && customDialog == null) {
@@ -4185,7 +4200,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
                 canvas.save();
                 canvas.translate(nameLeft + nameLayoutTranslateX, nameTop);
+                final boolean plusName = plusUserId() != 0 && nameLayout.getLineCount() > 0
+                    && MechagramPlus.beginName(nameLayout.getPaint(), plusUserId(), nameLayout.getLineLeft(0), nameLayout.getLineWidth(0), this);
                 SpoilerEffect.layoutDrawMaybe(nameLayout, canvas);
+                if (plusName) {
+                    MechagramPlus.endName(nameLayout.getPaint());
+                }
                 AnimatedEmojiSpan.drawAnimatedEmojis(canvas, nameLayout, animatedEmojiStackName, -.075f, null, 0, 0, 0, 1f, getAdaptiveEmojiColorFilter(0, nameLayout.getPaint().getColor()));
                 canvas.restore();
                 if (nameLayoutEllipsizeByGradient && !nameLayoutFits) {
@@ -4814,6 +4834,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     checkTtl();
                 }
                 storyParams.forceState = s;
+                if (plusUserId() != 0) {
+                    MechagramPlus.drawFrame(canvas, plusUserId(), avatarImage.getCenterX(), avatarImage.getCenterY(), avatarImage.getImageWidth(), avatarImage.getAlpha(), this);
+                }
             }
 
             if (!insideCommunityList && (chat != null && chat.linked_community_id != 0 || user != null && user.linked_community_id != 0) && !drawCommunityAvatar && isDialogCell && !isDialogFolder()) {

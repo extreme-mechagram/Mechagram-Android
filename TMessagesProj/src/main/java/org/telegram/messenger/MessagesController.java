@@ -664,6 +664,9 @@ public class MessagesController extends BaseController implements NotificationCe
     public int factcheckLengthLimit;
     public long starsRevenueWithdrawalMin;
     public long starsPaidPostAmountMax;
+    public boolean mechagramStarsTransfer;
+    public int mechagramStarsTransferFee;
+    public long mechagramStarsTransferMin;
     public int botPreviewMediasMax;
     public String tonProxyAddress;
     public String weatherSearchUsername;
@@ -1786,6 +1789,9 @@ public class MessagesController extends BaseController implements NotificationCe
         factcheckLengthLimit = mainPreferences.getInt("factcheckLengthLimit", 1024);
         starsRevenueWithdrawalMin = mainPreferences.getLong("starsRevenueWithdrawalMin", 1000);
         starsPaidPostAmountMax = mainPreferences.getLong("starsPaidPostAmountMax", 10_000);
+        mechagramStarsTransfer = mainPreferences.getBoolean("mechagramStarsTransfer", false);
+        mechagramStarsTransferFee = mainPreferences.getInt("mechagramStarsTransferFee", 5);
+        mechagramStarsTransferMin = mainPreferences.getLong("mechagramStarsTransferMin", 10);
         botPreviewMediasMax = mainPreferences.getInt("botPreviewMediasMax", 10);
         webAppAllowedProtocols = mainPreferences.getStringSet("webAppAllowedProtocols", new HashSet<>(Arrays.asList("http", "https")));
         ignoreRestrictionReasons = mainPreferences.getStringSet("ignoreRestrictionReasons", new HashSet<>(Arrays.asList()));
@@ -4526,6 +4532,39 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                     break;
                 }
+                case "stars_transfer_enabled": {
+                    if (value.value instanceof TLRPC.TL_jsonBool) {
+                        final boolean enabled = ((TLRPC.TL_jsonBool) value.value).value;
+                        if (enabled != mechagramStarsTransfer) {
+                            mechagramStarsTransfer = enabled;
+                            editor.putBoolean("mechagramStarsTransfer", enabled);
+                            changed = true;
+                        }
+                    }
+                    break;
+                }
+                case "stars_transfer_fee_percent": {
+                    if (value.value instanceof TLRPC.TL_jsonNumber) {
+                        final int percent = (int) ((TLRPC.TL_jsonNumber) value.value).value;
+                        if (percent != mechagramStarsTransferFee) {
+                            mechagramStarsTransferFee = percent;
+                            editor.putInt("mechagramStarsTransferFee", percent);
+                            changed = true;
+                        }
+                    }
+                    break;
+                }
+                case "stars_transfer_min": {
+                    if (value.value instanceof TLRPC.TL_jsonNumber) {
+                        final long minimum = (long) ((TLRPC.TL_jsonNumber) value.value).value;
+                        if (minimum != mechagramStarsTransferMin) {
+                            mechagramStarsTransferMin = minimum;
+                            editor.putLong("mechagramStarsTransferMin", minimum);
+                            changed = true;
+                        }
+                    }
+                    break;
+                }
                 case "stars_paid_post_amount_max": {
                     if (value.value instanceof TLRPC.TL_jsonNumber) {
                         TLRPC.TL_jsonNumber num = (TLRPC.TL_jsonNumber) value.value;
@@ -5446,6 +5485,20 @@ public class MessagesController extends BaseController implements NotificationCe
             System.arraycopy(peerColor.colors, 0, peerColor.darkColors, 0, 6);
             peerColor.patternColor = s.pattern_color | 0xFF000000;
             peerColor.textColor = s.text_color | 0xFF000000;
+            return peerColor;
+        }
+
+        /** Colors of a header with a banner: the picture hides them, and the text gets white. */
+        public static PeerColor forBanner(int top, int bottom) {
+            final PeerColor peerColor = new PeerColor();
+            peerColor.id = -1;
+            peerColor.hidden = true;
+            peerColor.colors[0] = peerColor.colors[2] = top | 0xFF000000;
+            peerColor.colors[1] = peerColor.colors[3] = bottom | 0xFF000000;
+            peerColor.colors[4] = peerColor.colors[5] = 0xFFE8E8EE;
+            System.arraycopy(peerColor.colors, 0, peerColor.darkColors, 0, 6);
+            peerColor.patternColor = bottom | 0xFF000000;
+            peerColor.textColor = 0xFFFFFFFF;
             return peerColor;
         }
 

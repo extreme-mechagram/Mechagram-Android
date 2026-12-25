@@ -37,6 +37,7 @@ import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MechagramPlus;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -169,6 +170,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                 if (storiable) {
                     storyParams.originalAvatarRect.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
                     StoriesUtilities.drawAvatarWithStory(dialogId, canvas, imageReceiver, storyParams);
+                    drawPlusFrame(canvas);
                 } else {
                     super.onDraw(canvas);
                 }
@@ -670,7 +672,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                     name = Emoji.replaceEmoji(name, nameTextView.getPaint().getFontMetricsInt(), false);
                 } catch (Exception ignore) {}
             }
-            nameTextView.setText(name);
+            nameTextView.setText(MechagramPlus.needsBadgeInName(currentUser) ? MechagramPlus.withBadge(name) : name);
         }
         long botVerificationIcon = 0;
         if (currentUser != null) {
@@ -686,7 +688,13 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
             botVerification.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
             nameTextView.setLeftDrawable(botVerification);
         }
-        if (currentUser != null && MessagesController.getInstance(currentAccount).isPremiumUser(currentUser) && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
+        final boolean plus = MechagramPlus.has(currentUser);
+        nameTextView.setPlusUser(plus && currentName == null ? currentUser.id : 0);
+        avatarImageView.setPlusUser(plus ? currentUser.id : 0);
+        if (plus && DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status) == 0) {
+            nameTextView.setRightDrawable(new MechagramPlus.BadgeDrawable(dp(17)));
+            nameTextView.setRightDrawableTopPadding(0);
+        } else if (currentUser != null && MessagesController.getInstance(currentAccount).isPremiumUser(currentUser) && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
             if (DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status) != 0) {
                 emojiStatus.set(DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status), false);
                 emojiStatus.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));

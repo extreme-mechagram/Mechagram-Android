@@ -158,6 +158,8 @@ import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MechagramBanner;
+import org.telegram.messenger.MechagramPlus;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
@@ -615,6 +617,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int enable_no_forwards = 46;
     private final static int disable_no_forwards = 47;
     private final static int send_money = 48;
+    private final static int mechagram_transfer = 4902;
+    private final static int mechagram_banner = 4903;
+
+    private MechagramBanner.Banner profileBanner;
+    private MechagramPlus.FrameView plusFrameView;
 
     private Rect rect = new Rect();
 
@@ -1396,6 +1403,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (progressToGradient > 0) {
                     backgroundPaint.setAlpha((int) (0xFF * progressToGradient));
                     canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
+                    if (profileBanner != null) {
+                        profileBanner.draw(canvas, getMeasuredWidth(), y1, height + getHeaderOnlyExtraHeight() + getActionsExtraHeight(), progressToGradient);
+                    }
                 }
                 if (hasEmoji && !capturing) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
@@ -2779,6 +2789,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     openDiscussion();
                 } else if (id == gift_premium) {
                     onGiftPermiumClicked();
+                } else if (id == mechagram_transfer) {
+                    MechagramUi.showTransfer(ProfileActivity.this, getMessagesController().getUser(userId));
+                } else if (id == mechagram_banner) {
+                    presentFragment(new MechagramBannerActivity(chatId != 0 ? -chatId : getUserConfig().getClientUserId()));
                 } else if (id == send_money) {
                     presentFragment(new WalletSendEnterAmount(getMessagesController().getUser(userId)).setAllowOpenChat());
                 } else if (id == channel_stories) {
@@ -5469,6 +5483,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (!isTopic) {
             avatarsViewPager.setChatInfo(chatInfo);
         }
+        plusFrameView = new MechagramPlus.FrameView(context, avatarImage, dp(100));
+        plusFrameView.setUserId(userId);
+        avatarContainer2.addView(plusFrameView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         avatarContainer2.addView(avatarsViewPager);
         avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, 74 + 64));
         avatarContainer2.addView(overlaysView);
@@ -11658,7 +11675,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             avatarDrawable.setInfo(currentAccount, user);
 
             final MessagesController.PeerColor wasPeerColor = peerColor;
-            peerColor = MessagesController.PeerColor.fromCollectible(user.emoji_status);
+            final MechagramBanner.Banner wasBanner = profileBanner;
+            profileBanner = MechagramBanner.get(user.id);
+            peerColor = profileBanner != null ? profileBanner.peerColor : MessagesController.PeerColor.fromCollectible(user.emoji_status);
+            if (wasBanner != profileBanner && topView != null) {
+                topView.invalidate();
+            }
             if (peerColor == null) {
                 final int colorId = UserObject.getProfileColorId(user);
                 final MessagesController.PeerColors peerColors = MessagesController.getInstance(currentAccount).profilePeerColors;
@@ -11668,12 +11690,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updatedPeerColor();
             }
             if (topView != null) {
-                topView.setBackgroundEmojiId(UserObject.getProfileEmojiId(user), user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible, true);
+                topView.setBackgroundEmojiId(profileBanner != null ? 0 : UserObject.getProfileEmojiId(user), profileBanner == null && user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible, true);
             }
             if (ratingView != null) {
                 ratingView.updateColors(peerColor);
             }
-            setCollectibleGiftStatus(user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) user.emoji_status : null);
+            setCollectibleGiftStatus(profileBanner == null && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) user.emoji_status : null);
 
 
             final ImageLocation imageLocation = ImageLocation.getForUserOrChat(user, ImageLocation.TYPE_BIG);
@@ -11764,7 +11786,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarImage.setAnimateFromImageReceiver(fromAvatarImage.getImageReceiver());
             }
             {
-                nameTextView.setText(newString);
+                nameTextView.setText(MechagramPlus.needsBadgeInName(user) ? MechagramPlus.withBadge(newString) : newString);
+                nameTextView.setPlusUser(user.id);
+                if (plusFrameView != null) {
+                    plusFrameView.setUserId(user.id);
+                }
                 if (simpleActionBar != null) {
                     simpleActionBar.setTitle(newString);
                 }
@@ -11795,7 +11821,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
                 } else if (getMessagesController().isPremiumUser(user)) {
                     rightIconIsPremium = true;
-                    nameTextView.setRightDrawable(getEmojiStatusDrawable(null, true, true));
+                    nameTextView.setRightDrawable(MechagramPlus.has(user) ? new MechagramPlus.BadgeDrawable(dp(21)) : getEmojiStatusDrawable(null, true, true));
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
                 } else {
                     nameTextView.setRightDrawable(null);
@@ -11824,6 +11850,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             if (status != null) {
                                 Browser.openUrl(getContext(), "https://" + getMessagesController().linkPrefix + "/nft/" + status.slug);
                             }
+                            return;
+                        }
+                        if (MechagramPlus.has(user)) {
+                            MechagramUi.showPlusInfo(ProfileActivity.this, user);
                             return;
                         }
                         PremiumPreviewBottomSheet premiumPreviewBottomSheet = new PremiumPreviewBottomSheet(ProfileActivity.this, currentAccount, user, resourcesProvider);
@@ -11912,7 +11942,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
 
             final MessagesController.PeerColor wasPeerColor = peerColor;
-            peerColor = MessagesController.PeerColor.fromCollectible(chat.emoji_status);
+            final MechagramBanner.Banner wasBanner = profileBanner;
+            profileBanner = MechagramBanner.get(-chat.id);
+            peerColor = profileBanner != null ? profileBanner.peerColor : MessagesController.PeerColor.fromCollectible(chat.emoji_status);
+            if (wasBanner != profileBanner && topView != null) {
+                topView.invalidate();
+            }
             if (peerColor == null) {
                 final int colorId = ChatObject.getProfileColorId(chat);
                 MessagesController.PeerColors peerColors = MessagesController.getInstance(currentAccount).profilePeerColors;
@@ -11922,9 +11957,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updatedPeerColor();
             }
             if (topView != null) {
-                topView.setBackgroundEmojiId(ChatObject.getProfileEmojiId(chat), chat != null && chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible, true);
+                topView.setBackgroundEmojiId(profileBanner != null ? 0 : ChatObject.getProfileEmojiId(chat), profileBanner == null && chat != null && chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible, true);
             }
-            setCollectibleGiftStatus(chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) chat.emoji_status : null);
+            setCollectibleGiftStatus(profileBanner == null && chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) chat.emoji_status : null);
 
             if (isTopic) {
                 topic = getMessagesController().getTopicsController().findTopic(chatId, topicId);
@@ -12346,6 +12381,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));
                 updateEditColorIcon();
+                otherItem.addSubItem(mechagram_banner, R.drawable.msg_photos, "Баннер профиля");
                 if (myProfile) {
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
@@ -12418,6 +12454,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         otherItem.addSubItem(gift_premium, R.drawable.msg_gift_premium, LocaleController.getString(R.string.ProfileSendAGift));
                         giftAction = true;
                     }
+                    if (MechagramUi.canTransferStars(currentAccount, user)) {
+                        otherItem.addSubItem(mechagram_transfer, R.drawable.menu_feature_paid, "Перевести звёзды");
+                    }
                     if (getMessagesController().config.walletAvailable.get() && !MessagesController.isSupportUser(user) && !UserObject.isService(user.id)) {
                         otherItem.addSubItem(send_money, R.drawable.ic_gram, LocaleController.getString(R.string.WalletSendMoney));
                     }
@@ -12443,6 +12482,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             if (topicId == 0 && ChatObject.canChangeChatInfo(chat)) {
                 createAutoDeleteItem(context);
+                if (ChatObject.isChannelAndNotMegaGroup(chat)) {
+                    otherItem.addSubItem(mechagram_banner, R.drawable.msg_photos, "Баннер канала");
+                }
             }
             if (ChatObject.isChannel(chat)) {
                 if (isTopic) {

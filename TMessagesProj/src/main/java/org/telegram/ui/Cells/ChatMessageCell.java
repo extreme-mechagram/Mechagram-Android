@@ -129,6 +129,7 @@ import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MechagramPlus;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.RichMessageLayout;
@@ -16093,7 +16094,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (adminString != null) {
                 nameWidth -= dp(8);
             }
-            nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth - (viaBot ? viaWidth : 0), TextUtils.TruncateAt.END);
+            final boolean plusBadgeInName = needAuthorName && messageObject.customName == null && !viaBot && !viaGuestBot && MechagramPlus.needsBadgeInName(currentUser);
+            nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth - (viaBot ? viaWidth : 0) - (plusBadgeInName ? MechagramPlus.badgeInNameWidth(Theme.chat_namePaint) : 0), TextUtils.TruncateAt.END);
+            if (plusBadgeInName) {
+                nameStringFinal = MechagramPlus.withBadge(nameStringFinal);
+            }
 
             if (viaGuestBot) {
                 int colorKey;
@@ -16980,6 +16985,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) currentUser.emoji_status).slug;
                 }
                 return emojiStatusId;
+            } else if (MechagramPlus.has(currentUser)) {
+                return new MechagramPlus.BadgeDrawable(dp(17));
             } else if (currentUser.premium) {
                 return ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_premium_liststar).mutate();
             }
@@ -19444,7 +19451,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             canvas.translate(nx, ny);
             oldAlpha = Theme.chat_namePaint.getAlpha();
             Theme.chat_namePaint.setAlpha((int) (oldAlpha * nameAlpha));
+            final boolean plusName = currentUser != null && currentMessageObject != null && currentMessageObject.customName == null && nameLayout.getLineCount() > 0
+                && MechagramPlus.beginName(Theme.chat_namePaint, currentUser.id, nameLayout.getLineLeft(0), nameLayout.getLineWidth(0), this);
             nameLayout.draw(canvas);
+            if (plusName) {
+                MechagramPlus.endName(Theme.chat_namePaint);
+            }
             Theme.chat_namePaint.setAlpha(oldAlpha);
             canvas.restore();
 

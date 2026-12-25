@@ -40,6 +40,7 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
+import org.telegram.messenger.MechagramPlus;
 import org.telegram.ui.Cells.DialogCell;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedEmojiSpan;
@@ -1178,6 +1179,33 @@ public class SimpleTextView extends View implements Drawable.Callback {
             + (rightDrawable2 != null ? rightDrawable2.getIntrinsicWidth() : 0);
     }
 
+    private long plusUserId;
+    private MechagramPlus.Look plusLook;
+
+    /** The name of this user gets the running colors of Mechagram Premium. */
+    public void setPlusUser(long userId) {
+        if (plusUserId != userId) {
+            plusUserId = userId;
+            invalidate();
+        }
+    }
+
+    /** The same with colors that are only being tried on. */
+    public void setPlusLook(MechagramPlus.Look look) {
+        plusLook = look;
+        invalidate();
+    }
+
+    private void drawPlusLayout(Canvas canvas) {
+        final MechagramPlus.Look look = plusLook != null ? plusLook : plusUserId != 0 ? MechagramPlus.look(plusUserId) : null;
+        final boolean colored = look != null && layout.getLineCount() > 0
+            && MechagramPlus.beginName(textPaint, look, layout.getLineLeft(0), layout.getLineWidth(0), this);
+        layout.draw(canvas);
+        if (colored) {
+            MechagramPlus.endName(textPaint);
+        }
+    }
+
     private void drawLayout(Canvas canvas) {
         if (fullAlpha > 0 && fullLayoutLeftOffset != 0) {
             canvas.save();
@@ -1189,7 +1217,7 @@ public class SimpleTextView extends View implements Drawable.Callback {
             if (emojiStack != null) {
                 emojiStack.clearPositions();
             }
-            layout.draw(canvas);
+            drawPlusLayout(canvas);
             canvas.restore();
 
             AnimatedEmojiSpan.drawAnimatedEmojis(canvas, layout, emojiStack, 0, null, 0, 0, 0, 1f, emojiStackColorFilter);
@@ -1201,7 +1229,7 @@ public class SimpleTextView extends View implements Drawable.Callback {
             if (emojiStack != null) {
                 emojiStack.clearPositions();
             }
-            layout.draw(canvas);
+            drawPlusLayout(canvas);
             canvas.restore();
 
             AnimatedEmojiSpan.drawAnimatedEmojis(canvas, layout, emojiStack, 0, null, 0, 0, 0, 1f, emojiStackColorFilter);
