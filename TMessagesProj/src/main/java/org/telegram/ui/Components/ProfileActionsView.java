@@ -37,6 +37,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.MechagramNews;
 import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
@@ -298,6 +299,25 @@ public class ProfileActionsView extends View {
             if (action.isDeleted) {
                 continue;
             }
+            if (roundButtons) {
+                // Mechagram: iOS-style round glass button — a dim circle with a thin light rim.
+                final float d = circleDiameter(action);
+                final float s = action.getScale();
+                final float rr = d / 2f * s;
+                final float ccx = action.rect.centerX(), ccy = action.rect.top + d / 2f;
+                final float a = action.getAlpha() * alphaFraction1;
+                if (glassFactory != null) {
+                    AndroidUtilities.rectTmp.set(ccx - rr, ccy - rr, ccx + rr, ccy + rr);
+                    drawGlass(canvas, AndroidUtilities.rectTmp, d / 2f, a);
+                } else {
+                    roundFillPaint.setColor(isButtonColorLight() ? Theme.multAlpha(Color.WHITE, a) : Theme.multAlpha(Color.BLACK, 0.2f * a));
+                    canvas.drawCircle(ccx, ccy, rr, roundFillPaint);
+                }
+                roundStrokePaint.setStrokeWidth(dpf2(1.1f));
+                roundStrokePaint.setColor(Theme.multAlpha(Color.WHITE, 0.17f * a));
+                canvas.drawCircle(ccx, ccy, rr - dpf2(0.55f), roundStrokePaint);
+                continue;
+            }
             AndroidUtilities.rectTmp.set(action.rect);
             AndroidUtilities.rectTmp.inset(
                 action.rect.width() / 2.0f * (1.0f - action.getScale()),
@@ -344,9 +364,32 @@ public class ProfileActionsView extends View {
         }
     }
 
+    // Mechagram: round buttons with the label under the circle, as in the iOS app.
+    private final boolean roundButtons = MechagramNews.newProfile();
+    private final Paint roundFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint roundStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        roundStrokePaint.setStyle(Paint.Style.STROKE);
+    }
+
+    /** The circle fits the column width and leaves room for one label line under it. */
+    private float circleDiameter(Action action) {
+        return Math.max(dp(24), Math.min(action.rect.width() * 0.86f, action.rect.height() - dp(19)));
+    }
+
     private void updateBounds(Action action) {
         final float cx = action.rect.centerX();
         final float cy = action.rect.centerY();
+
+        if (roundButtons) {
+            final float d = circleDiameter(action);
+            final int size = dp(26);
+            action.text.setMaxWidth(action.rect.width() + dp(8));
+            action.textScale = 1.0f;
+            final float ccy = action.rect.top + d / 2f;
+            action.setBounds((int) (cx - size / 2f), (int) (ccy - size / 2f), (int) (cx + size / 2f), (int) (ccy + size / 2f));
+            return;
+        }
 
         final int drawableSize = dp(24);
         final float drawableR = drawableSize * 0.5f;
@@ -386,15 +429,23 @@ public class ProfileActionsView extends View {
         final float cy = action.rect.centerY();
         fraction *= action.getScale();
         canvas.scale(fraction, fraction, cx, cy);
-        canvas.clipRect(action.rect);
+        if (!roundButtons) {
+            canvas.clipRect(action.rect);
+        }
 
         updateBounds(action);
 
-        final float textY = action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(4.66f);
-        canvas.save();
-        canvas.scale(action.textScale, action.textScale, cx, textY + action.text.getHeight() * action.textScale / 2.0f);
-        action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
-        canvas.restore();
+        if (roundButtons) {
+            // Label under the circle, like the iOS app.
+            final float textY = action.rect.top + circleDiameter(action) + dp(6) + action.text.getHeight() / 2f;
+            action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha * 0.92f);
+        } else {
+            final float textY = action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(4.66f);
+            canvas.save();
+            canvas.scale(action.textScale, action.textScale, cx, textY + action.text.getHeight() * action.textScale / 2.0f);
+            action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
+            canvas.restore();
+        }
 
         if (action.iconTranslationY != 0) {
             canvas.translate(0, action.iconTranslationY);

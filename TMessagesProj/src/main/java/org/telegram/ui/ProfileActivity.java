@@ -159,6 +159,7 @@ import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MechagramBanner;
+import org.telegram.messenger.MechagramNews;
 import org.telegram.messenger.MechagramPlus;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
@@ -619,6 +620,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int send_money = 48;
     private final static int mechagram_transfer = 4902;
     private final static int mechagram_banner = 4903;
+    private final static int mechagram_news = 4904;
 
     private MechagramBanner.Banner profileBanner;
     private MechagramPlus.FrameView plusFrameView;
@@ -2791,6 +2793,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     onGiftPermiumClicked();
                 } else if (id == mechagram_transfer) {
                     MechagramUi.showTransfer(ProfileActivity.this, getMessagesController().getUser(userId));
+                } else if (id == mechagram_news) {
+                    MechagramNewsActivity.showChannel(ProfileActivity.this, chatId);
                 } else if (id == mechagram_banner) {
                     presentFragment(new MechagramBannerActivity(chatId != 0 ? -chatId : getUserConfig().getClientUserId()));
                 } else if (id == send_money) {
@@ -12485,6 +12489,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (ChatObject.isChannelAndNotMegaGroup(chat)) {
                     otherItem.addSubItem(mechagram_banner, R.drawable.msg_photos, "Баннер канала");
                 }
+            }
+            if (topicId == 0 && ChatObject.isChannelAndNotMegaGroup(chat) && MechagramNews.shown(currentAccount)) {
+                otherItem.addSubItem(mechagram_news, R.drawable.msg_channel, "В новости");
             }
             if (ChatObject.isChannel(chat)) {
                 if (isTopic) {
