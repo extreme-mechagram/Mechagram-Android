@@ -1,0 +1,36 @@
+name: Emulator check
+on:
+  push:
+    branches: [emu-check]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take both APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p old new out
+          gh run download 51909675116 -R $GITHUB_REPOSITORY -n mechagram-android-debug -D old &
+          gh run download 51917414550 -R $GITHUB_REPOSITORY -n mechagram-android-debug -D new
+          wait
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emu-check
+          path: out
