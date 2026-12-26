@@ -9,7 +9,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
-import org.telegram.messenger.MechagramNews;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -39,10 +39,11 @@ public class MechagramSettingsActivity extends BaseFragment {
         card.setClipToOutline(true);
         list.addView(card, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        add("Новый профиль", "Круглые кнопки, подарки кружат вокруг аватарки", MechagramNews.newProfile(), MechagramNews::setNewProfile, true);
-        if (MechagramNews.allowed(currentAccount)) {
-            add("Новости", "Вкладка с постами каналов внизу экрана", MechagramNews.switchedOn(), MechagramNews::setSwitchedOn, true);
-        }
+        add("Новый профиль", "Подарки в пузырях, цвета профиля на весь экран", SharedConfig.profileNewDesign, value -> {
+            if (SharedConfig.profileNewDesign != value) {
+                SharedConfig.toggleProfileNewDesign();
+            }
+        }, true);
         add("Зимние иконки", "Снежные шапки на иконках настроек", Theme.isMechagramWinterIconsEnabled(), Theme::setMechagramWinterIconsEnabled, true);
         add("Снег", "Идёт поверх всего приложения и не мешает нажатиям", Theme.isMechagramSnowEnabled(), Theme::setMechagramSnowEnabled, false);
         return fragmentView;

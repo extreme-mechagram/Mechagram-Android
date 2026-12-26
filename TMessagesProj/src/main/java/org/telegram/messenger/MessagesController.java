@@ -665,7 +665,6 @@ public class MessagesController extends BaseController implements NotificationCe
     public long starsRevenueWithdrawalMin;
     public long starsPaidPostAmountMax;
     public boolean mechagramStarsTransfer;
-    public boolean mechagramNewsAllowed;
     public int mechagramStarsTransferFee;
     public long mechagramStarsTransferMin;
     public int botPreviewMediasMax;
@@ -1791,7 +1790,6 @@ public class MessagesController extends BaseController implements NotificationCe
         starsRevenueWithdrawalMin = mainPreferences.getLong("starsRevenueWithdrawalMin", 1000);
         starsPaidPostAmountMax = mainPreferences.getLong("starsPaidPostAmountMax", 10_000);
         mechagramStarsTransfer = mainPreferences.getBoolean("mechagramStarsTransfer", false);
-        mechagramNewsAllowed = mainPreferences.getBoolean("mechagramNewsAllowed", false);
         mechagramStarsTransferFee = mainPreferences.getInt("mechagramStarsTransferFee", 5);
         mechagramStarsTransferMin = mainPreferences.getLong("mechagramStarsTransferMin", 10);
         botPreviewMediasMax = mainPreferences.getInt("botPreviewMediasMax", 10);
@@ -4529,17 +4527,6 @@ public class MessagesController extends BaseController implements NotificationCe
                         if ((long) num.value != starsRevenueWithdrawalMin) {
                             starsRevenueWithdrawalMin = (long) num.value;
                             editor.putLong("starsRevenueWithdrawalMin", starsRevenueWithdrawalMin);
-                            changed = true;
-                        }
-                    }
-                    break;
-                }
-                case "news_feed": {
-                    if (value.value instanceof TLRPC.TL_jsonString) {
-                        final boolean enabled = "enabled".equals(((TLRPC.TL_jsonString) value.value).value);
-                        if (enabled != mechagramNewsAllowed) {
-                            mechagramNewsAllowed = enabled;
-                            editor.putBoolean("mechagramNewsAllowed", enabled);
                             changed = true;
                         }
                     }
