@@ -721,7 +721,9 @@ public class ConnectionsManager extends BaseController {
     }
 
     private static boolean isMtprotoEngineEnabled(int account) {
-        return org.telegram.messenger.AppGlobalConfig.mtprotoEngineAtStart(account);
+        // Mechagram: the Rust engine only knows Telegram's own RSA key, so its key exchange with our
+        // server fails. tgnet's own Handshake.cpp has our key.
+        return false;
     }
 
     public static void setLangCode(String langCode) {
