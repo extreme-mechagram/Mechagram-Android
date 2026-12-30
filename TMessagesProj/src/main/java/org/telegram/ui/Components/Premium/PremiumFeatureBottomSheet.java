@@ -553,15 +553,6 @@ public class PremiumFeatureBottomSheet extends BottomSheet implements Notificati
         return type == PremiumPreviewFragment.PREMIUM_FEATURE_LIMITS || type == PremiumPreviewFragment.PREMIUM_FEATURE_STORIES || type == PremiumPreviewFragment.PREMIUM_FEATURE_BUSINESS;
     }
 
-    private boolean onlyOk;
-
-    /** Opened from Mechagram Premium, which is bought in its own way: the button only closes the page. */
-    public PremiumFeatureBottomSheet setOnlyOk() {
-        onlyOk = true;
-        premiumButtonView.setOverlayText(LocaleController.getString(R.string.OK), false, false);
-        return this;
-    }
-
     public void hideButton() {
         buttonContainer.setVisibility(View.GONE);
     }
@@ -672,7 +663,7 @@ public class PremiumFeatureBottomSheet extends BottomSheet implements Notificati
         if (id == NotificationCenter.billingProductDetailsUpdated || id == NotificationCenter.premiumPromoUpdated) {
             setButtonText();
         } else if (id == NotificationCenter.currentUserPremiumStatusChanged) {
-            if (onlyOk || UserConfig.getInstance(currentAccount).isPremium()) {
+            if (UserConfig.getInstance(currentAccount).isPremium()) {
                 premiumButtonView.setOverlayText(LocaleController.getString(R.string.OK), false, true);
             } else {
                 premiumButtonView.clearOverlayText();

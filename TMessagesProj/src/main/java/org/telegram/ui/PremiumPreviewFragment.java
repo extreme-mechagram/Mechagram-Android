@@ -209,6 +209,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
     public final static int MECHAGRAM_FEATURE_BANNER = 1003;
     public final static int MECHAGRAM_FEATURE_BADGE = 1004;
     public final static int MECHAGRAM_FEATURE_STARS = 1005;
+    public final static int MECHAGRAM_FEATURE_PREMIUM = 1006;
 
     public final static int PREMIUM_FEATURE_LIMITS = 0;
     public final static int PREMIUM_FEATURE_UPLOAD_LIMIT = 1;
@@ -535,6 +536,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_BANNER, R.drawable.premium_wallpaper, "Баннер профиля", "Своя картинка в шапке профиля."));
         features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_BADGE, R.drawable.premium_status, "Значок у ника", "Логотип Mechagram рядом с именем."));
         features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_STARS, R.drawable.msg_premium_badge, "50 звёзд каждый день", "Приходят на баланс сами, пока действует подписка."));
+        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_PREMIUM, R.drawable.msg_premium_limits, "Обычный Premium", "Входит в подписку: удвоенные лимиты, реакции, эмодзи-статусы и другое."));
     }
 
     public PremiumPreviewFragment(int type, String source) {
@@ -620,7 +622,6 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             fillPremiumFeaturesList(premiumFeatures, currentAccount, false);
         } else if (type == FEATURES_MECHAGRAM) {
             fillMechagramFeaturesList(premiumFeatures);
-            fillPremiumFeaturesList(premiumFeatures, currentAccount, false);
         } else {
             fillBusinessFeaturesList(premiumFeatures, currentAccount, false);
             fillBusinessFeaturesList(morePremiumFeatures, currentAccount, true);
@@ -941,8 +942,8 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                         presentFragment(new MechagramStyleActivity());
                     } else if (cell.data.type == MECHAGRAM_FEATURE_BANNER) {
                         presentFragment(new MechagramBannerActivity(getUserConfig().getClientUserId()));
-                    } else if (cell.data.type != MECHAGRAM_FEATURE_BADGE && cell.data.type != MECHAGRAM_FEATURE_STARS) {
-                        showDialog(new PremiumFeatureBottomSheet(PremiumPreviewFragment.this, getContext(), currentAccount, false, cell.data.type, false, null).setOnlyOk());
+                    } else if (cell.data.type == MECHAGRAM_FEATURE_PREMIUM) {
+                        presentFragment(new PremiumPreviewFragment("settings"));
                     }
                     return;
                 }

@@ -95,7 +95,7 @@ public class Icon3D {
     public static final int TYPE_GOLDEN_STAR = 2;
     public static final int TYPE_DEAL = 3;
     public static final int TYPE_DIAMOND = 4;
-    /** Mechagram's mark, drawn as the star is. */
+    /** Mechagram's mark: turns as the star does, with a gloss of its own. */
     public static final int TYPE_MECHAGRAM = 5;
 
     private static final String[] starModel = new String[] {
@@ -172,7 +172,9 @@ public class Icon3D {
         int[] linked = new int[1];
 
         String fragmentShaderSource;
-        if (type == TYPE_STAR || type == TYPE_GOLDEN_STAR || type == TYPE_MECHAGRAM) {
+        if (type == TYPE_MECHAGRAM) {
+            fragmentShaderSource = "shaders/mechagram_logo.glsl";
+        } else if (type == TYPE_STAR || type == TYPE_GOLDEN_STAR) {
             fragmentShaderSource = "shaders/fragment4.glsl";
         } else {
             fragmentShaderSource = "shaders/fragment3.glsl";
@@ -350,7 +352,8 @@ public class Icon3D {
         GLES20.glUniform1i(mTextureUniformHandle, 0);
         GLES20.glUniform1f(xOffsetHandle, xOffset);
         GLES20.glUniform1f(alphaHandle, enterAlpha);
-        GLES20.glUniform1f(whiteHandle, white);
+        // By day the top of the screen is violet itself.
+        GLES20.glUniform1f(whiteHandle, type == TYPE_MECHAGRAM ? (night ? 0f : 1f) : white);
         GLES20.glUniform1f(goldenHandle, golden);
         GLES20.glUniformMatrix4fv(mMVPMatrixHandle, 1, false, mvpMatrix, 0);
         GLES20.glUniformMatrix4fv(mWorldMatrixHandle, 1, false, worldMatrix, 0);

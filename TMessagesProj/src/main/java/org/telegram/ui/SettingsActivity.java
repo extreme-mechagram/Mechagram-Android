@@ -827,15 +827,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(4901, 0xFF8A2BE2, 0xFFFF6EC7, R.drawable.settings_premium, "Mechagram Premium"));
+        items.add(SettingCell.Factory.of(4901, 0xFF9B6BFF, 0xFF6A2BEF, R.drawable.settings_premium, "Mechagram Premium"));
         items.add(SettingCell.Factory.of(4904, 0xFF5D8BFF, 0xFF3F63E8, R.drawable.settings_chat, "Оформление Mechagram"));
         items.add(SettingCell.Factory.of(4902, 0xFF2FB7C9, 0xFF1C8FB8, R.drawable.settings_gift, "Mechagram Market"));
         items.add(SettingCell.Factory.of(4903, 0xFF55CA47, 0xFF27B434, R.drawable.settings_stars, "Задания"));
         items.add(UItem.asShadow(null));
 
-        if (!getMessagesController().premiumFeaturesBlocked()) {
-            items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
-        }
+        // Telegram's own Premium is a line of the Mechagram Premium screen: two lines of one name confused people.
         if (getMessagesController().starsPurchaseAvailable()) {
             StarsController c = StarsController.getInstance(currentAccount);
             long balance = c.getBalance().amount;
