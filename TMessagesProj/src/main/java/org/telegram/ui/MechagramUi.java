@@ -66,7 +66,7 @@ public final class MechagramUi {
         AlertDialog.Builder builder = new AlertDialog.Builder(fragment.getParentActivity(), fragment.getResourceProvider());
         builder.setTitle("Mechagram Premium");
         builder.setMessage(UserObject.getUserName(user) + " — подписчик Mechagram Premium.");
-        builder.setPositiveButton("Подробнее", (d, w) -> fragment.presentFragment(new MechagramPlusActivity()));
+        builder.setPositiveButton("Подробнее", (d, w) -> fragment.presentFragment(PremiumPreviewFragment.mechagram()));
         builder.setNegativeButton(LocaleController.getString(R.string.Close), null);
         fragment.showDialog(builder.create());
     }

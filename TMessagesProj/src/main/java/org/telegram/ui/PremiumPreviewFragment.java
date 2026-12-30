@@ -141,6 +141,11 @@ import org.telegram.ui.Components.blur3.utils.Blur3Utils;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Stories.recorder.HintView2;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import org.json.JSONObject;
+import org.telegram.messenger.MechagramPlus;
+import org.telegram.messenger.MechagramService;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -196,6 +201,14 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
     public final static int FEATURES_PREMIUM = 0;
     public final static int FEATURES_BUSINESS = 1;
+    /** Mechagram's own subscription in this screen: our mark for the star, our lines above Telegram's. */
+    public final static int FEATURES_MECHAGRAM = 2;
+
+    public final static int MECHAGRAM_FEATURE_FRAME = 1001;
+    public final static int MECHAGRAM_FEATURE_NAME = 1002;
+    public final static int MECHAGRAM_FEATURE_BANNER = 1003;
+    public final static int MECHAGRAM_FEATURE_BADGE = 1004;
+    public final static int MECHAGRAM_FEATURE_STARS = 1005;
 
     public final static int PREMIUM_FEATURE_LIMITS = 0;
     public final static int PREMIUM_FEATURE_UPLOAD_LIMIT = 1;
@@ -468,6 +481,62 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         this(FEATURES_PREMIUM, source);
     }
 
+    public static PremiumPreviewFragment mechagram() {
+        return new PremiumPreviewFragment(FEATURES_MECHAGRAM, "settings");
+    }
+
+    private boolean plusLoaded, plusActive, plusOnSale;
+    private long plusExpires;
+    private int plusPrice = 199;
+    private String plusLink = "";
+
+    private boolean plusBuys() {
+        return plusOnSale && !TextUtils.isEmpty(plusLink);
+    }
+
+    private void loadMechagramPlus() {
+        MechagramService.signedGet(currentAccount, "api/plus/me", (body, code) -> {
+            if (backgroundView == null || isFinished) {
+                return;
+            }
+            if (code != 200) {
+                if (!plusLoaded) {
+                    backgroundView.setSubtitle(code == 0
+                        ? "Нет связи. Откройте экран ещё раз."
+                        : MechagramService.message(body, "Не удалось войти. Откройте экран ещё раз."));
+                }
+                return;
+            }
+            final JSONObject object = MechagramService.json(body);
+            plusActive = object.optBoolean("active");
+            plusExpires = object.optLong("expires");
+            plusPrice = object.optInt("price", 199);
+            plusOnSale = object.optBoolean("on_sale");
+            plusLink = object.optString("buy");
+            plusLoaded = true;
+            MechagramPlus.refresh();
+            backgroundView.updatePremiumTiers();
+            backgroundView.updateText();
+        });
+    }
+
+    private String mechagramStatus() {
+        if (plusActive) {
+            return "Подписка действует до **" + new SimpleDateFormat("d MMMM yyyy", new Locale("ru")).format(new Date(plusExpires * 1000)) + "**.";
+        } else if (plusLoaded && !plusBuys()) {
+            return "**Подписка скоро появится в продаже.** Украшения уже можно примерить.";
+        }
+        return "**Выделите свой профиль** и получайте **звёзды каждый день** с подпиской **Mechagram Premium**.";
+    }
+
+    private static void fillMechagramFeaturesList(ArrayList<PremiumFeatureData> features) {
+        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_FRAME, R.drawable.msg_premium_avatar, "Рамка аватарки", "Живые рамки вокруг фото: их видно в чатах и в профиле."));
+        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_NAME, R.drawable.premium_colors, "Цвет ника", "Переливающийся ник: готовые цвета или свои."));
+        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_BANNER, R.drawable.premium_wallpaper, "Баннер профиля", "Своя картинка в шапке профиля."));
+        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_BADGE, R.drawable.msg_premium_badge, "Значок у ника", "Логотип Mechagram рядом с именем."));
+        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_STARS, R.drawable.menu_feature_paid, "50 звёзд каждый день", "Приходят на баланс сами, пока действует подписка."));
+    }
+
     public PremiumPreviewFragment(int type, String source) {
         super();
         this.type = type;
@@ -548,6 +617,9 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         premiumFeatures.clear();
         morePremiumFeatures.clear();
         if (type == FEATURES_PREMIUM) {
+            fillPremiumFeaturesList(premiumFeatures, currentAccount, false);
+        } else if (type == FEATURES_MECHAGRAM) {
+            fillMechagramFeaturesList(premiumFeatures);
             fillPremiumFeaturesList(premiumFeatures, currentAccount, false);
         } else {
             fillBusinessFeaturesList(premiumFeatures, currentAccount, false);
@@ -863,6 +935,17 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             }
             if (view instanceof PremiumFeatureCell) {
                 PremiumFeatureCell cell = (PremiumFeatureCell) view;
+
+                if (type == FEATURES_MECHAGRAM) {
+                    if (cell.data.type == MECHAGRAM_FEATURE_FRAME || cell.data.type == MECHAGRAM_FEATURE_NAME) {
+                        presentFragment(new MechagramStyleActivity());
+                    } else if (cell.data.type == MECHAGRAM_FEATURE_BANNER) {
+                        presentFragment(new MechagramBannerActivity(getUserConfig().getClientUserId()));
+                    } else if (cell.data.type != MECHAGRAM_FEATURE_BADGE && cell.data.type != MECHAGRAM_FEATURE_STARS) {
+                        showDialog(new PremiumFeatureBottomSheet(PremiumPreviewFragment.this, getContext(), currentAccount, false, cell.data.type, false, null).setOnlyOk());
+                    }
+                    return;
+                }
 
                 if (type == FEATURES_BUSINESS && getUserConfig().isPremium()) {
                     if (cell.data.type == PREMIUM_FEATURE_BUSINESS_LOCATION) {
@@ -1457,7 +1540,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             showAdsInfoRow = rowCount++;
         }
 
-        AndroidUtilities.updateViewVisibilityAnimated(buttonContainer, !getUserConfig().isPremium() || currentSubscriptionTier != null && currentSubscriptionTier.getMonths() < subscriptionTiers.get(selectedTierIndex).getMonths() && !forcePremium, 1f, false);
+        AndroidUtilities.updateViewVisibilityAnimated(buttonContainer, type == FEATURES_MECHAGRAM || !getUserConfig().isPremium() || currentSubscriptionTier != null && currentSubscriptionTier.getMonths() < subscriptionTiers.get(selectedTierIndex).getMonths() && !forcePremium, 1f, false);
 
         int buttonHeight = buttonContainer.getVisibility() == View.VISIBLE ? dp(64) : 0;
         layoutManager.setAdditionalHeight(buttonHeight + statusBarHeight - dp(16));
@@ -1471,7 +1554,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
     @Override
     public boolean onFragmentCreate() {
-        if (getMessagesController().premiumFeaturesBlocked()) {
+        if (type != FEATURES_MECHAGRAM && getMessagesController().premiumFeaturesBlocked()) {
             return false;
         }
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.billingProductDetailsUpdated);
@@ -1630,6 +1713,8 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                     }), true));
                 } else if (position == statusRow && type == FEATURES_BUSINESS) {
                     privacyCell.setText(getString(R.string.PremiumPreviewMoreBusinessFeaturesInfo));
+                } else if (position == statusRow && type == FEATURES_MECHAGRAM) {
+                    privacyCell.setText("Украшения видны тем, у кого новая версия приложения.");
                 } else if (position == statusRow) {
                     TLRPC.TL_help_premiumPromo premiumPromo = getMediaDataController().getPremiumPromo();
                     if (premiumPromo == null) {
@@ -1760,7 +1845,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             imageFrameLayout = new FrameLayout(context);
             final int sz = type == FEATURES_BUSINESS ? 175 : 190;
             addView(imageFrameLayout, LayoutHelper.createLinear(sz, sz, Gravity.CENTER_HORIZONTAL));
-            imageView = new GLIconTextureView(context, whiteBackground ? GLIconRenderer.DIALOG_STYLE : GLIconRenderer.FRAGMENT_STYLE, type == FEATURES_BUSINESS ? Icon3D.TYPE_COIN : Icon3D.TYPE_STAR) {
+            imageView = new GLIconTextureView(context, whiteBackground ? GLIconRenderer.DIALOG_STYLE : GLIconRenderer.FRAGMENT_STYLE, type == FEATURES_BUSINESS ? Icon3D.TYPE_COIN : type == FEATURES_MECHAGRAM ? Icon3D.TYPE_MECHAGRAM : Icon3D.TYPE_STAR) {
                 @Override
                 public void onLongPress() {
                     super.onLongPress();
@@ -1933,7 +2018,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                         }
                     }
 
-                    AndroidUtilities.updateViewVisibilityAnimated(buttonContainer, !getUserConfig().isPremium() || currentSubscriptionTier != null && currentSubscriptionTier.getMonths() < subscriptionTiers.get(selectedTierIndex).getMonths() && !forcePremium);
+                    AndroidUtilities.updateViewVisibilityAnimated(buttonContainer, type == FEATURES_MECHAGRAM || !getUserConfig().isPremium() || currentSubscriptionTier != null && currentSubscriptionTier.getMonths() < subscriptionTiers.get(selectedTierIndex).getMonths() && !forcePremium);
                 }
             });
             Path path = new Path();
@@ -1985,6 +2070,17 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             subscriptionTiers.clear();
             selectedTierIndex = -1;
             currentSubscriptionTier = null;
+            if (type == FEATURES_MECHAGRAM) {
+                final TLRPC.TL_premiumSubscriptionOption option = new TLRPC.TL_premiumSubscriptionOption();
+                option.months = 1;
+                option.currency = "RUB";
+                option.amount = plusPrice * 100L;
+                subscriptionTiers.add(new SubscriptionTier(option));
+                selectedTierIndex = 0;
+                updateButtonText(false);
+                tierListView.getAdapter().notifyDataSetChanged();
+                return;
+            }
             long pricePerYearMax = 0;
             if (getMediaDataController().getPremiumPromo() != null) {
                 for (TLRPC.TL_premiumSubscriptionOption option : getMediaDataController().getPremiumPromo().period_options) {
@@ -2073,7 +2169,20 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
         private boolean setTierListViewVisibility;
         private boolean tierListViewVisible;
+
+        void setSubtitle(String text) {
+            subtitleView.setText(AndroidUtilities.replaceTags(text));
+            subtitleView.getLayoutParams().width = Math.min(AndroidUtilities.displaySize.x - dp(42), HintView2.cutInFancyHalf(subtitleView.getText(), subtitleView.getPaint()));
+            subtitleView.requestLayout();
+        }
+
         public void updateText() {
+            if (type == FEATURES_MECHAGRAM) {
+                titleView.setText("Mechagram Premium");
+                setSubtitle(mechagramStatus());
+                tierListView.setVisibility(VISIBLE);
+                return;
+            }
             if (type == FEATURES_PREMIUM) {
                 titleView.setText(getString(forcePremium ? R.string.TelegramPremiumSubscribedTitle : R.string.TelegramPremium));
                 subtitleView.setText(AndroidUtilities.replaceTags(getString(getUserConfig().isPremium() || forcePremium ? R.string.TelegramPremiumSubscribedSubtitle : R.string.TelegramPremiumSubtitle)));
@@ -2133,6 +2242,19 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         if (premiumButtonView == null) {
             return;
         }
+        if (type == FEATURES_MECHAGRAM) {
+            premiumButtonView.setButton(!plusBuys() ? (plusActive ? "Настроить оформление" : "Примерить украшения")
+                : plusActive ? "Продлить за " + plusPrice + " ₽" : "Подключить за " + plusPrice + " ₽ в месяц", null, animated);
+            premiumButtonView.setFlickerDisabled(false);
+            buttonContainerInternal.setOnClickListener(v -> {
+                if (plusBuys()) {
+                    Browser.openUrl(getParentActivity(), plusLink);
+                } else {
+                    presentFragment(new MechagramStyleActivity());
+                }
+            });
+            return;
+        }
         if (getUserConfig().isPremium() && currentSubscriptionTier != null && selectedTierIndex < subscriptionTiers.size() && subscriptionTiers.get(selectedTierIndex).getMonths() < currentSubscriptionTier.getMonths()) {
             return;
         }
@@ -2176,6 +2298,10 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
     @Override
     public void onResume() {
         super.onResume();
+        if (type == FEATURES_MECHAGRAM) {
+            // Also after paying in the bot.
+            loadMechagramPlus();
+        }
         if (backgroundView != null && backgroundView.imageView != null) {
             backgroundView.imageView.setPaused(false);
             backgroundView.imageView.setDialogVisible(false);

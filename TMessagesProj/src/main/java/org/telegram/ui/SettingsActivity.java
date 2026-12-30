@@ -958,7 +958,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
 
             case 4901:
-                presentSettingFragment(new MechagramPlusActivity());
+                presentSettingFragment(PremiumPreviewFragment.mechagram());
                 break;
             case 4904:
                 presentSettingFragment(new MechagramSettingsActivity());

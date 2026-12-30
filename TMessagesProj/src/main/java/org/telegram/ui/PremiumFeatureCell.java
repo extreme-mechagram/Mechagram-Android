@@ -91,7 +91,7 @@ public class PremiumFeatureCell extends FrameLayout {
             Long emojiStatusDocumentId = UserObject.getEmojiStatusDocumentId(user);
             setEmoji(emojiStatusDocumentId == null ? 0 : emojiStatusDocumentId, false);
         } else {
-            nextIcon.setVisibility(View.VISIBLE);
+            nextIcon.setVisibility(data.type == PremiumPreviewFragment.MECHAGRAM_FEATURE_BADGE || data.type == PremiumPreviewFragment.MECHAGRAM_FEATURE_STARS ? View.GONE : View.VISIBLE);
             if (imageDrawable != null){
                 imageDrawable.detach();
                 imageDrawable = null;
