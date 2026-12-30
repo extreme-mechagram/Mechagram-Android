@@ -282,7 +282,7 @@ public class PremiumTierCell extends ViewGroup {
             }
             pricePerYearStrikeView.setText(tier.getFormattedPricePerYearRegular());
             pricePerYearView.setText(LocaleController.formatString(R.string.PricePerYear, tier.getFormattedPricePerYear()));
-            pricePerMonthView.setText(LocaleController.formatString(R.string.PricePerMonthMe, tier.getFormattedPricePerMonth()));
+            pricePerMonthView.setText(LocaleController.formatString(R.string.PricePerMonthMe, tier.subscriptionOption.store_product == null ? tier.getFormattedPricePerMonth().replaceFirst("[.,]00(?!\\d)", "") : tier.getFormattedPricePerMonth()));
 
             if (tier.subscriptionOption.current) {
                 pricePerYearView.setVisibility(VISIBLE);

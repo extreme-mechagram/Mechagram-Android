@@ -533,8 +533,8 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_FRAME, R.drawable.msg_premium_avatar, "Рамка аватарки", "Живые рамки вокруг фото: их видно в чатах и в профиле."));
         features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_NAME, R.drawable.premium_colors, "Цвет ника", "Переливающийся ник: готовые цвета или свои."));
         features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_BANNER, R.drawable.premium_wallpaper, "Баннер профиля", "Своя картинка в шапке профиля."));
-        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_BADGE, R.drawable.msg_premium_badge, "Значок у ника", "Логотип Mechagram рядом с именем."));
-        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_STARS, R.drawable.menu_feature_paid, "50 звёзд каждый день", "Приходят на баланс сами, пока действует подписка."));
+        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_BADGE, R.drawable.premium_status, "Значок у ника", "Логотип Mechagram рядом с именем."));
+        features.add(new PremiumFeatureData(MECHAGRAM_FEATURE_STARS, R.drawable.msg_premium_badge, "50 звёзд каждый день", "Приходят на баланс сами, пока действует подписка."));
     }
 
     public PremiumPreviewFragment(int type, String source) {
