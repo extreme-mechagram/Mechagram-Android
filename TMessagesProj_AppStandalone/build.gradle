@@ -32,6 +32,7 @@ android {
 
     lint {
         disable += ['MissingTranslation', 'ExtraTranslation', 'BlockedPrivateApi']
+        checkReleaseBuilds !project.hasProperty("mechagramPreview")
     }
 
     compileOptions {
@@ -70,8 +71,8 @@ android {
 
     buildTypes {
         debug {
-            debuggable true
-            jniDebuggable true
+            debuggable !project.hasProperty("mechagramPreview")
+            jniDebuggable !project.hasProperty("mechagramPreview")
             signingConfig signingConfigs.debug
             applicationIdSuffix(project.hasProperty("mechagramPreview") ? ".preview" : ".web")
             minifyEnabled false
