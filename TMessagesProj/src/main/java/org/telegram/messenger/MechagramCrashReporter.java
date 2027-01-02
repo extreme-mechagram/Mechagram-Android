@@ -48,9 +48,36 @@ public final class MechagramCrashReporter {
                 System.exit(10);
             }
         });
-        Thread sender = new Thread(() -> sendPending(app), "mechagram-crash-report");
+        Thread sender = new Thread(() -> {
+            sendPending(app);
+            deleteOldLogs(app);
+        }, "mechagram-crash-report");
         sender.setDaemon(true);
         sender.start();
+    }
+
+    /** Earlier builds wrote two log files on every launch and never deleted them: free that space. */
+    private static void deleteOldLogs(Context app) {
+        try {
+            if (BuildVars.LOGS_ENABLED) {
+                return;
+            }
+            File external = app.getExternalFilesDir(null);
+            File[] dirs = {external != null ? new File(external, "logs") : null, new File(app.getCacheDir(), "logs")};
+            for (File dir : dirs) {
+                File[] files = dir != null ? dir.listFiles() : null;
+                if (files == null) {
+                    continue;
+                }
+                for (File file : files) {
+                    if (file.isFile() && (file.getName().endsWith(".txt") || file.getName().endsWith(".hprof"))) {
+                        //noinspection ResultOfMethodCallIgnored
+                        file.delete();
+                    }
+                }
+            }
+        } catch (Throwable ignore) {
+        }
     }
 
     private static void save(Context app, Thread thread, Throwable error) throws Exception {

@@ -122,7 +122,7 @@ public class AppGlobalConfig {
 
     public final ConfigInt passkeysAccountPasskeysMax = ConfigInt.builder().name("passkeys_account_passkeys_max").defaultValue(5).range(1, Integer.MAX_VALUE).build(registry);
 
-    public final ConfigBoolean settingsDisplayPasskeys = ConfigBoolean.builder().name("settings_display_passkeys").defaultValue(BuildVars.DEBUG_VERSION).build(registry);
+    public final ConfigBoolean settingsDisplayPasskeys = ConfigBoolean.builder().name("settings_display_passkeys").defaultValue(BuildVars.DEBUG_VERSION || BuildVars.MECHAGRAM).build(registry);
 
     // call audio device module: "java" (default), "opensles" or "auto", see voip.CallAudioDevice
     public final ConfigString callAudioDevice = ConfigString.builder().name("android_call_audio_device").defaultValue("java").build(registry);
@@ -201,7 +201,7 @@ public class AppGlobalConfig {
     public final ConfigStringSet botAllowedSuffixes = ConfigStringSet.builder().name("bot_allowed_suffixes").defaultValue(Collections.singleton("bot")).build(registry);
 
     /** The built-in wallet: switched off by leaving the key out, so an absent key is the default. */
-    public final ConfigBoolean walletAvailable = ConfigBoolean.builder().name("wallet_available").defaultValue(BuildVars.DEBUG_VERSION).ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
+    public final ConfigBoolean walletAvailable = ConfigBoolean.builder().name("wallet_available").defaultValue(BuildVars.DEBUG_VERSION || BuildVars.MECHAGRAM).ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
     public final ConfigBoolean walletPaidMessageRecipientMessageAmountCheck = ConfigBoolean.builder().name("wallet_paid_message_recipient_message_amount_check").defaultValue(true).build(registry);
     public final ConfigLong walletTransferMinNanos = ConfigLong.builder().name("wallet_transfer_min_nanos").defaultValue(100_000_000).range(0, Long.MAX_VALUE).build(registry);
     public final ConfigLong walletGaslessMinNanos = ConfigLong.builder().name("wallet_gasless_min_nanos").defaultValue(100_000_000).range(0, Long.MAX_VALUE).build(registry);

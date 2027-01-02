@@ -22117,7 +22117,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean richEditorAvailable() {
-        if (BuildVars.DEBUG_VERSION) return true;
+        if (BuildVars.DEBUG_VERSION || BuildVars.MECHAGRAM) return true;
         return !TextUtils.equals("disabled", config.richMessagePosting.get());
     }
 

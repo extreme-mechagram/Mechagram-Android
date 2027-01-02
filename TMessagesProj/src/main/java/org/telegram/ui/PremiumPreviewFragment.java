@@ -1104,7 +1104,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
         if (messagesController.premiumFeaturesTypesToPosition.size() > 0) {
             for (int i = 0; i < premiumFeatures.size(); i++) {
-                if (messagesController.premiumFeaturesTypesToPosition.get(premiumFeatures.get(i).type, -1) == -1 && !BuildVars.DEBUG_VERSION) {
+                if (messagesController.premiumFeaturesTypesToPosition.get(premiumFeatures.get(i).type, -1) == -1 && !BuildVars.DEBUG_VERSION && !BuildVars.MECHAGRAM) {
                     premiumFeatures.remove(i);
                     i--;
                 }
@@ -1138,7 +1138,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
         if (messagesController.businessFeaturesTypesToPosition.size() > 0) {
             for (int i = 0; i < premiumFeatures.size(); i++) {
-                if (messagesController.businessFeaturesTypesToPosition.get(premiumFeatures.get(i).type, -1) == -1 && !BuildVars.DEBUG_VERSION) {
+                if (messagesController.businessFeaturesTypesToPosition.get(premiumFeatures.get(i).type, -1) == -1 && !BuildVars.DEBUG_VERSION && !BuildVars.MECHAGRAM) {
                     premiumFeatures.remove(i);
                     i--;
                 }
